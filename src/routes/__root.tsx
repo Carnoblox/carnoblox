@@ -61,6 +61,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
       { property: "og:site_name", content: "ApkArcade" },
       { property: "og:type", content: "website" },
+      { property: "og:title", content: "ApkArcade — Catálogo privado de jogos em APK" },
+      { name: "twitter:title", content: "ApkArcade — Catálogo privado de jogos em APK" },
+      { property: "og:description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
+      { name: "twitter:description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fa9baea9-9cd4-43c5-91c3-5d93642dc8aa" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fa9baea9-9cd4-43c5-91c3-5d93642dc8aa" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
     scripts: [
