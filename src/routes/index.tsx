@@ -1,29 +1,97 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { listGames } from "@/lib/games.functions";
+import { Gamepad2, Download } from "lucide-react";
+
+const gamesQueryOptions = queryOptions({
+  queryKey: ["games"],
+  queryFn: () => listGames(),
+});
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "ApkArcade — Catálogo de Jogos" },
+      { name: "description", content: "Baixe APKs de jogos curados, direto e sem rodeios." },
+      { property: "og:title", content: "ApkArcade — Catálogo de Jogos" },
+      { property: "og:description", content: "Baixe APKs de jogos curados, direto e sem rodeios." },
     ],
   }),
-  component: Index,
+  loader: ({ context }) => context.queryClient.ensureQueryData(gamesQueryOptions),
+  component: Home,
+  errorComponent: ({ error }) => (
+    <div className="p-8 text-destructive">Erro: {error.message}</div>
+  ),
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function formatSize(bytes: number | null) {
+  if (!bytes) return "—";
+  const mb = bytes / (1024 * 1024);
+  return mb < 1024 ? `${mb.toFixed(1)} MB` : `${(mb / 1024).toFixed(2)} GB`;
+}
+
+function Home() {
+  const fn = useServerFn(listGames);
+  const { data: games } = useSuspenseQuery({ ...gamesQueryOptions, queryFn: () => fn() });
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen">
+      <section className="bg-hero border-b border-border">
+        <div className="mx-auto max-w-6xl px-6 py-20 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-4 py-1.5 text-xs uppercase tracking-widest text-muted-foreground">
+            <Gamepad2 className="h-3.5 w-3.5" /> Arcade privado
+          </div>
+          <h1 className="mt-6 text-5xl md:text-7xl font-bold tracking-tight text-glow">
+            ApkArcade
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
+            Catálogo curado de jogos em APK. Toque, baixe e jogue — sem links externos, sem rodeios.
+          </p>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 py-12">
+        <h2 className="text-2xl font-semibold mb-6">Biblioteca</h2>
+        {games.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-card/30 p-16 text-center text-muted-foreground">
+            Nenhum jogo ainda. O admin precisa fazer upload do primeiro APK.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            {games.map((g) => (
+              <Link
+                key={g.id}
+                to="/game/$slug"
+                params={{ slug: g.slug }}
+                className="group rounded-xl overflow-hidden border border-border bg-card-gradient shadow-card hover:shadow-glow hover:border-primary/60 transition-all"
+              >
+                <div className="aspect-square bg-secondary/50 overflow-hidden">
+                  {g.cover_url ? (
+                    <img
+                      src={g.cover_url}
+                      alt={g.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-primary/40">
+                      <Gamepad2 className="h-16 w-16" />
+                    </div>
+                  )}
+                </div>
+                <div className="p-3">
+                  <h3 className="font-semibold truncate">{g.title}</h3>
+                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                    <Download className="h-3 w-3" /> {formatSize(g.size_bytes)}
+                    {g.version && <span className="ml-1">· v{g.version}</span>}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
