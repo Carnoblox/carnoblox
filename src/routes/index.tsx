@@ -12,10 +12,23 @@ const gamesQueryOptions = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ApkArcade — Catálogo de Jogos" },
-      { name: "description", content: "Baixe APKs de jogos curados, direto e sem rodeios." },
-      { property: "og:title", content: "ApkArcade — Catálogo de Jogos" },
-      { property: "og:description", content: "Baixe APKs de jogos curados, direto e sem rodeios." },
+      { title: "ApkArcade — Catálogo privado de jogos em APK para Android" },
+      { name: "description", content: "Catálogo privado e curado de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
+      { property: "og:title", content: "ApkArcade — Catálogo privado de jogos em APK para Android" },
+      { property: "og:description", content: "Catálogo privado e curado de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
+      { property: "og:url", content: "/" },
+    ],
+    links: [{ rel: "canonical", href: "/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "ApkArcade",
+          description: "Catálogo privado e curado de jogos em APK para Android.",
+        }),
+      },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(gamesQueryOptions),
