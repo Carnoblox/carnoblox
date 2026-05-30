@@ -17,19 +17,49 @@ export const Route = createFileRoute("/game/$slug")({
     if (!game) throw notFound();
     return game;
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} — ApkArcade` },
-          { name: "description", content: loaderData.description?.slice(0, 155) ?? "Baixar APK" },
-          { property: "og:title", content: loaderData.title },
-          { property: "og:description", content: loaderData.description?.slice(0, 155) ?? "" },
-          ...(loaderData.cover_url
-            ? [{ property: "og:image", content: loaderData.cover_url }]
-            : []),
-        ]
-      : [],
-  }),
+  head: ({ params, loaderData }) => {
+    const fallback = `Baixe o APK de ${loaderData?.title ?? "este jogo"} no ApkArcade — catálogo privado e curado de jogos em APK para Android, com download direto.`;
+    const desc = loaderData?.description?.trim()
+      ? loaderData.description.slice(0, 155)
+      : fallback;
+    return {
+      meta: loaderData
+        ? [
+            { title: `${loaderData.title} — ApkArcade` },
+            { name: "description", content: desc },
+            { property: "og:title", content: loaderData.title },
+            { property: "og:description", content: desc },
+            { property: "og:type", content: "article" },
+            { property: "og:url", content: `/game/${params.slug}` },
+            ...(loaderData.cover_url
+              ? [
+                  { property: "og:image", content: loaderData.cover_url },
+                  { name: "twitter:image", content: loaderData.cover_url },
+                ]
+              : []),
+          ]
+        : [],
+      links: [{ rel: "canonical", href: `/game/${params.slug}` }],
+      scripts: loaderData
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "SoftwareApplication",
+                name: loaderData.title,
+                description: desc,
+                applicationCategory: "GameApplication",
+                operatingSystem: "Android",
+                downloadUrl: loaderData.apk_url,
+                ...(loaderData.version ? { softwareVersion: loaderData.version } : {}),
+                ...(loaderData.cover_url ? { image: loaderData.cover_url } : {}),
+              }),
+            },
+          ]
+        : [],
+    };
+  },
   component: GamePage,
   notFoundComponent: () => (
     <div className="p-12 text-center text-muted-foreground">Jogo não encontrado.</div>
