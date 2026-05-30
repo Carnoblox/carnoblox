@@ -96,7 +96,7 @@ function GamePage() {
       <div className="grid md:grid-cols-[280px_1fr] gap-8">
         <div className="aspect-square rounded-2xl overflow-hidden bg-card-gradient border border-border shadow-card">
           {game.cover_url ? (
-            <img src={game.cover_url} alt={game.title} className="w-full h-full object-cover" />
+            <img src={game.cover_url} alt={`Capa do jogo ${game.title}`} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-primary/40">
               <Gamepad2 className="h-24 w-24" />
