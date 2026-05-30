@@ -8,7 +8,16 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Entrar — ApkArcade" }] }),
+  head: () => ({
+    meta: [
+      { title: "Entrar — ApkArcade" },
+      { name: "description", content: "Acesse sua conta no ApkArcade para administrar o catálogo privado de jogos em APK, com login por e-mail ou Google." },
+      { property: "og:title", content: "Entrar — ApkArcade" },
+      { property: "og:description", content: "Acesse sua conta no ApkArcade para administrar o catálogo privado de jogos em APK, com login por e-mail ou Google." },
+      { property: "og:url", content: "/login" },
+    ],
+    links: [{ rel: "canonical", href: "/login" }],
+  }),
   component: LoginPage,
 });
 
