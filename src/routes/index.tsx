@@ -56,7 +56,7 @@ function Home() {
             <Gamepad2 className="h-3.5 w-3.5" /> Arcade privado
           </div>
           <h1 className="mt-6 text-5xl md:text-7xl font-bold tracking-tight text-glow">
-            ApkArcade
+            ApkArcade — Catálogo de Jogos APK
           </h1>
           <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
             Catálogo curado de jogos em APK. Toque, baixe e jogue — sem links externos, sem rodeios.
