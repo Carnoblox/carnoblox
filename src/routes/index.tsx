@@ -12,10 +12,23 @@ const gamesQueryOptions = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ApkArcade — Catálogo de Jogos" },
-      { name: "description", content: "Baixe APKs de jogos curados, direto e sem rodeios." },
-      { property: "og:title", content: "ApkArcade — Catálogo de Jogos" },
-      { property: "og:description", content: "Baixe APKs de jogos curados, direto e sem rodeios." },
+      { title: "ApkArcade — Catálogo privado de jogos em APK para Android" },
+      { name: "description", content: "Catálogo privado e curado de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
+      { property: "og:title", content: "ApkArcade — Catálogo privado de jogos em APK para Android" },
+      { property: "og:description", content: "Catálogo privado e curado de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
+      { property: "og:url", content: "/" },
+    ],
+    links: [{ rel: "canonical", href: "/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "ApkArcade",
+          description: "Catálogo privado e curado de jogos em APK para Android.",
+        }),
+      },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(gamesQueryOptions),
@@ -43,7 +56,7 @@ function Home() {
             <Gamepad2 className="h-3.5 w-3.5" /> Arcade privado
           </div>
           <h1 className="mt-6 text-5xl md:text-7xl font-bold tracking-tight text-glow">
-            ApkArcade
+            ApkArcade — Catálogo de Jogos APK
           </h1>
           <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
             Catálogo curado de jogos em APK. Toque, baixe e jogue — sem links externos, sem rodeios.
@@ -70,7 +83,7 @@ function Home() {
                   {g.cover_url ? (
                     <img
                       src={g.cover_url}
-                      alt={g.title}
+                      alt={`Capa do jogo ${g.title}`}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       loading="lazy"
                     />

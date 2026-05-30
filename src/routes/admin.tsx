@@ -19,7 +19,17 @@ import { toast } from "sonner";
 import { Trash2, Upload } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin — ApkArcade" }] }),
+  head: () => ({
+    meta: [
+      { title: "Admin — ApkArcade" },
+      { name: "description", content: "Painel restrito de administração do ApkArcade para envio, edição e gerenciamento dos APKs do catálogo privado." },
+      { name: "robots", content: "noindex, nofollow" },
+      { property: "og:title", content: "Admin — ApkArcade" },
+      { property: "og:description", content: "Painel restrito de administração do ApkArcade para envio, edição e gerenciamento dos APKs do catálogo privado." },
+      { property: "og:url", content: "/admin" },
+    ],
+    links: [{ rel: "canonical", href: "/admin" }],
+  }),
   component: AdminPage,
 });
 

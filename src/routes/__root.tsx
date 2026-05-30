@@ -57,10 +57,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ApkArcade" },
-      { name: "description", content: "Catálogo curado de jogos APK." },
+      { title: "ApkArcade — Catálogo privado de jogos em APK" },
+      { name: "description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
+      { property: "og:site_name", content: "ApkArcade" },
+      { property: "og:type", content: "website" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "ApkArcade",
+          description: "Catálogo privado e curado de jogos em APK para Android.",
+        }),
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
