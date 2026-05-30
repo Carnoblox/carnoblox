@@ -1,0 +1,7 @@
+# ApkArcade
+
+> Catálogo privado e curado de jogos em APK para Android, com download direto e sem links externos.
+
+## Pages
+
+- [Início](/): Biblioteca de jogos disponíveis para download em APK.
