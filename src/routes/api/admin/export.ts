@@ -88,7 +88,7 @@ export const Route = createFileRoute("/api/admin/export")({
             title: g.title,
             description: g.description,
             version: g.version,
-            sizeBytes: g.size_bytes,
+            sizeBytes: g.size_bytes ?? undefined,
             coverRel: coverFile ? "../" + coverFile : undefined,
             apkRel: apkFile ? "../" + apkFile : undefined,
           }));
