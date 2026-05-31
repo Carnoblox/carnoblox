@@ -65,45 +65,68 @@ function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-12">
-        <h2 className="text-2xl font-semibold mb-6">Biblioteca</h2>
-        {games.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card/30 p-16 text-center text-muted-foreground">
-            Nenhum jogo ainda. O admin precisa fazer upload do primeiro APK.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-            {games.map((g) => (
-              <Link
-                key={g.id}
-                to="/game/$slug"
-                params={{ slug: g.slug }}
-                className="group rounded-xl overflow-hidden border border-border bg-card-gradient shadow-card hover:shadow-glow hover:border-primary/60 transition-all"
-              >
-                <div className="aspect-square bg-secondary/50 overflow-hidden">
-                  {g.cover_url ? (
-                    <img
-                      src={g.cover_url}
-                      alt={`Capa do jogo ${g.title}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-primary/40">
-                      <Gamepad2 className="h-16 w-16" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-3">
-                  <h3 className="font-semibold truncate">{g.title}</h3>
-                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                    <Download className="h-3 w-3" /> {formatSize(g.size_bytes)}
-                    {g.version && <span className="ml-1">· v{g.version}</span>}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+        {(() => {
+          const featured = games.filter((g) => g.featured);
+          const rest = games.filter((g) => !g.featured);
+          const renderGrid = (list: typeof games) => (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+              {list.map((g) => (
+                <Link
+                  key={g.id}
+                  to="/game/$slug"
+                  params={{ slug: g.slug }}
+                  className="group rounded-xl overflow-hidden border border-border bg-card-gradient shadow-card hover:shadow-glow hover:border-primary/60 transition-all"
+                >
+                  <div className="aspect-square bg-secondary/50 overflow-hidden">
+                    {g.cover_url ? (
+                      <img
+                        src={g.cover_url}
+                        alt={`Capa do jogo ${g.title}`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-primary/40">
+                        <Gamepad2 className="h-16 w-16" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3">
+                    <h3 className="font-semibold truncate">{g.title}</h3>
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                      <Download className="h-3 w-3" /> {formatSize(g.size_bytes)}
+                      {g.version && <span className="ml-1">· v{g.version}</span>}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          );
+
+          if (games.length === 0) {
+            return (
+              <div className="rounded-xl border border-dashed border-border bg-card/30 p-16 text-center text-muted-foreground">
+                Nenhum jogo ainda. O admin precisa fazer upload do primeiro APK.
+              </div>
+            );
+          }
+
+          return (
+            <>
+              {featured.length > 0 && (
+                <>
+                  <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
+                    <span className="text-glow">★</span> Em destaque
+                  </h2>
+                  {renderGrid(featured)}
+                  <h2 className="text-2xl font-semibold mt-12 mb-6">Biblioteca</h2>
+                </>
+              )}
+              {featured.length === 0 && <h2 className="text-2xl font-semibold mb-6">Biblioteca</h2>}
+              {renderGrid(rest.length ? rest : games)}
+            </>
+          );
+        })()}
       </section>
     </div>
   );
