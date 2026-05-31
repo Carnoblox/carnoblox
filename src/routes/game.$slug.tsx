@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getGame } from "@/lib/games.functions";
+import { addDownload } from "@/lib/downloads";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download, Gamepad2 } from "lucide-react";
 
@@ -116,7 +117,12 @@ function GamePage() {
               {game.description}
             </p>
           )}
-          <a href={game.apk_url} download className="inline-block mt-8">
+          <a
+            href={game.apk_url}
+            download
+            onClick={() => addDownload({ slug: game.slug, title: game.title })}
+            className="inline-block mt-8"
+          >
             <Button size="lg" className="shadow-glow gap-2">
               <Download className="h-5 w-5" /> Baixar APK
             </Button>
