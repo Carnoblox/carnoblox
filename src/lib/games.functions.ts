@@ -185,7 +185,16 @@ export const updateGame = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
-    const patch: Record<string, unknown> = {
+    const patch: {
+      title: string;
+      description: string | null;
+      version: string | null;
+      package_name: string | null;
+      updated_at: string;
+      cover_url?: string;
+      apk_path?: string;
+      size_bytes?: number;
+    } = {
       title: data.title,
       description: data.description ?? null,
       version: data.version ?? null,
