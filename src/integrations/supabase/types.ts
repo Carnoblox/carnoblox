@@ -20,6 +20,7 @@ export type Database = {
           cover_url: string | null
           created_at: string
           description: string | null
+          featured: boolean
           id: string
           package_name: string | null
           size_bytes: number | null
@@ -33,6 +34,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          featured?: boolean
           id?: string
           package_name?: string | null
           size_bytes?: number | null
@@ -46,6 +48,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          featured?: boolean
           id?: string
           package_name?: string | null
           size_bytes?: number | null

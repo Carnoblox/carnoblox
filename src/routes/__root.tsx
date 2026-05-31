@@ -15,6 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { Gamepad2, LogIn, LogOut, Shield } from "lucide-react";
+import { ThemeProvider } from "@/components/theme-provider";
+import { AppDrawer } from "@/components/app-drawer";
 
 function NotFoundComponent() {
   return (
@@ -111,11 +113,14 @@ function Header() {
   };
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-lg">
-      <div className="mx-auto max-w-6xl px-6 h-14 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-          <Gamepad2 className="h-5 w-5 text-primary" />
-          ApkArcade
-        </Link>
+      <div className="mx-auto max-w-6xl px-6 h-14 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <AppDrawer />
+          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
+            <Gamepad2 className="h-5 w-5 text-primary" />
+            ApkArcade
+          </Link>
+        </div>
         <nav className="flex items-center gap-2 text-sm">
           {user ? (
             <>
@@ -150,9 +155,11 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <Header />
-      <Outlet />
-      <Toaster theme="dark" />
+      <ThemeProvider>
+        <Header />
+        <Outlet />
+        <Toaster theme="dark" />
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
