@@ -12,6 +12,10 @@ const slugify = (s: string) =>
     .replace(/(^-|-$)/g, "")
     .slice(0, 60);
 
+const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
+const ROLES = ["admin", "moderator", "uploader"] as const;
+type Role = (typeof ROLES)[number];
+
 export const listGames = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await supabaseAdmin
     .from("games")
@@ -32,20 +36,29 @@ export const getGame = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) return null;
-    const apkUrl = supabaseAdmin.storage.from("apks").getPublicUrl(row.apk_path)
-      .data.publicUrl;
+    const apkUrl = supabaseAdmin.storage.from("apks").getPublicUrl(row.apk_path).data.publicUrl;
     return { ...row, apk_url: apkUrl };
   });
 
-async function assertAdmin(userId: string) {
-  const { data, error } = await supabaseAdmin
+async function userHasAnyRole(userId: string, roles: Role[]) {
+  const { data } = await supabaseAdmin
     .from("user_roles")
     .select("role")
     .eq("user_id", userId)
-    .eq("role", "admin")
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Forbidden: admin only");
+    .in("role", roles);
+  return (data?.length ?? 0) > 0;
+}
+
+async function assertAdmin(userId: string) {
+  if (!(await userHasAnyRole(userId, ["admin"]))) throw new Error("Forbidden: admin only");
+}
+async function assertUploader(userId: string) {
+  if (!(await userHasAnyRole(userId, ["admin", "uploader"])))
+    throw new Error("Forbidden: precisa ser admin ou uploader");
+}
+async function assertModerator(userId: string) {
+  if (!(await userHasAnyRole(userId, ["admin", "moderator"])))
+    throw new Error("Forbidden: precisa ser admin ou moderator");
 }
 
 export const createUploadUrls = createServerFn({ method: "POST" })
@@ -60,14 +73,11 @@ export const createUploadUrls = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertUploader(context.userId);
     const slug = slugify(data.title) + "-" + Date.now().toString(36);
     const apkPath = `${slug}/${data.apkFileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-    const apkSigned = await supabaseAdmin.storage
-      .from("apks")
-      .createSignedUploadUrl(apkPath);
+    const apkSigned = await supabaseAdmin.storage.from("apks").createSignedUploadUrl(apkPath);
     if (apkSigned.error) throw new Error(apkSigned.error.message);
-
     let coverSigned: { path: string; signedUrl: string; token: string } | null = null;
     if (data.coverFileName) {
       const coverPath = `${slug}/${data.coverFileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
@@ -75,7 +85,6 @@ export const createUploadUrls = createServerFn({ method: "POST" })
       if (c.error) throw new Error(c.error.message);
       coverSigned = c.data;
     }
-
     return { slug, apk: apkSigned.data, cover: coverSigned };
   });
 
@@ -106,7 +115,7 @@ export const saveGame = createServerFn({ method: "POST" })
         .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertUploader(context.userId);
     const coverUrl = data.coverPath
       ? supabaseAdmin.storage.from("covers").getPublicUrl(data.coverPath).data.publicUrl
       : null;
@@ -135,12 +144,10 @@ export const deleteGame = createServerFn({ method: "POST" })
     await assertAdmin(context.userId);
     const { data: game } = await supabaseAdmin
       .from("games")
-      .select("apk_path, cover_url")
+      .select("apk_path")
       .eq("id", data.id)
       .maybeSingle();
-    if (game?.apk_path) {
-      await supabaseAdmin.storage.from("apks").remove([game.apk_path]);
-    }
+    if (game?.apk_path) await supabaseAdmin.storage.from("apks").remove([game.apk_path]);
     const { error } = await supabaseAdmin.from("games").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -152,13 +159,15 @@ export const checkIsAdmin = createServerFn({ method: "GET" })
     const { data } = await supabaseAdmin
       .from("user_roles")
       .select("role")
-      .eq("user_id", context.userId)
-      .eq("role", "admin")
-      .maybeSingle();
-    return { isAdmin: !!data };
+      .eq("user_id", context.userId);
+    const roles = (data ?? []).map((r) => r.role as Role);
+    return {
+      isAdmin: roles.includes("admin"),
+      isModerator: roles.includes("moderator"),
+      isUploader: roles.includes("uploader"),
+      roles,
+    };
   });
-
-const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
 
 export const updateGame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -184,7 +193,7 @@ export const updateGame = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertUploader(context.userId);
     const patch: {
       title: string;
       description: string | null;
@@ -219,40 +228,162 @@ export const setFeatured = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), featured: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertModerator(context.userId);
     const { error } = await supabaseAdmin.from("games").update({ featured: data.featured }).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
+/* ----------------------------- Changelogs ----------------------------- */
+
+export const listChangelog = createServerFn({ method: "GET" })
+  .inputValidator((d: { gameId: string }) => z.object({ gameId: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const { data: rows, error } = await supabaseAdmin
+      .from("game_changelogs")
+      .select("id, version, notes, released_at")
+      .eq("game_id", data.gameId)
+      .order("released_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+export const addChangelogEntry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { gameId: string; version: string; notes: string; releasedAt?: string }) =>
+    z.object({
+      gameId: z.string().uuid(),
+      version: z.string().min(1).max(40),
+      notes: z.string().min(1).max(4000),
+      releasedAt: z.string().datetime().optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertModerator(context.userId);
+    const { error } = await supabaseAdmin.from("game_changelogs").insert({
+      game_id: data.gameId,
+      version: data.version,
+      notes: data.notes,
+      released_at: data.releasedAt ?? new Date().toISOString(),
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteChangelogEntry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertModerator(context.userId);
+    const { error } = await supabaseAdmin.from("game_changelogs").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/* ----------------------------- Profile ----------------------------- */
+
+export const getMyProfile = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .select("user_id, display_name, avatar_url, bio")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) {
+      // ensure it exists
+      const { data: created } = await supabaseAdmin
+        .from("profiles")
+        .insert({ user_id: context.userId })
+        .select("user_id, display_name, avatar_url, bio")
+        .single();
+      return created;
+    }
+    return data;
+  });
+
+export const updateMyProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { displayName?: string; bio?: string; avatarPath?: string }) =>
+    z.object({
+      displayName: z.string().max(80).optional(),
+      bio: z.string().max(500).optional(),
+      avatarPath: z.string().max(300).optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (data.displayName !== undefined) patch.display_name = data.displayName;
+    if (data.bio !== undefined) patch.bio = data.bio;
+    if (data.avatarPath) {
+      patch.avatar_url = supabaseAdmin.storage.from("avatars").getPublicUrl(data.avatarPath).data.publicUrl;
+    }
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .upsert({ user_id: context.userId, ...patch })
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const createAvatarUploadUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { fileName: string }) =>
+    z.object({ fileName: z.string().min(1).max(120) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const safe = data.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${context.userId}/${Date.now().toString(36)}-${safe}`;
+    const { data: signed, error } = await supabaseAdmin.storage
+      .from("avatars")
+      .createSignedUploadUrl(path);
+    if (error) throw new Error(error.message);
+    return signed;
+  });
+
+/* ----------------------------- Role management ----------------------------- */
+
 async function assertOwner(context: { userId: string; claims: { email?: string } }) {
   if (context.claims?.email !== OWNER_EMAIL) {
-    throw new Error("Forbidden: somente o owner pode gerenciar admins");
+    throw new Error("Forbidden: somente o owner pode gerenciar permissões");
   }
 }
 
-export const listAdmins = createServerFn({ method: "GET" })
+export const listManagedUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertOwner(context as { userId: string; claims: { email?: string } });
     const { data: roles, error } = await supabaseAdmin
-      .from("user_roles").select("user_id").eq("role", "admin");
+      .from("user_roles")
+      .select("user_id, role");
     if (error) throw new Error(error.message);
-    const out: { user_id: string; email: string | null }[] = [];
+    const byUser = new Map<string, Role[]>();
     for (const r of roles ?? []) {
-      const { data } = await supabaseAdmin.auth.admin.getUserById(r.user_id);
-      out.push({ user_id: r.user_id, email: data.user?.email ?? null });
+      const list = byUser.get(r.user_id) ?? [];
+      list.push(r.role as Role);
+      byUser.set(r.user_id, list);
     }
-    return out;
+    const out: { user_id: string; email: string | null; roles: Role[] }[] = [];
+    for (const [userId, userRoles] of byUser) {
+      const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+      out.push({ user_id: userId, email: data.user?.email ?? null, roles: userRoles });
+    }
+    return out.sort((a, b) => (a.email ?? "").localeCompare(b.email ?? ""));
   });
 
-export const promoteAdmin = createServerFn({ method: "POST" })
+export const setUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { email: string }) =>
-    z.object({ email: z.string().email().max(200) }).parse(d),
+  .inputValidator((d: { email: string; role: Role; action: "add" | "remove" }) =>
+    z.object({
+      email: z.string().email().max(200),
+      role: z.enum(ROLES),
+      action: z.enum(["add", "remove"]),
+    }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await assertOwner(context as { userId: string; claims: { email?: string } });
+    // find user
     let target: { id: string; email?: string } | null = null;
     let page = 1;
     while (page <= 20) {
@@ -264,20 +395,41 @@ export const promoteAdmin = createServerFn({ method: "POST" })
       page++;
     }
     if (!target) throw new Error("Usuário não encontrado. Ele precisa se cadastrar primeiro.");
-    const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: target.id, role: "admin" });
-    if (error && !error.message.includes("duplicate")) throw new Error(error.message);
+    if (target.email === OWNER_EMAIL && data.role === "admin" && data.action === "remove") {
+      throw new Error("Não é possível remover o admin do owner");
+    }
+    if (data.action === "add") {
+      const { error } = await supabaseAdmin
+        .from("user_roles")
+        .insert({ user_id: target.id, role: data.role });
+      if (error && !error.message.includes("duplicate")) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin
+        .from("user_roles")
+        .delete()
+        .eq("user_id", target.id)
+        .eq("role", data.role);
+      if (error) throw new Error(error.message);
+    }
     return { ok: true };
   });
 
-export const revokeAdmin = createServerFn({ method: "POST" })
+// Backwards-compat exports (kept so other code keeps compiling)
+export const listAdmins = listManagedUsers;
+export const promoteAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { userId: string }) =>
-    z.object({ userId: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d: { email: string }) => z.object({ email: z.string().email() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertOwner(context as { userId: string; claims: { email?: string } });
-    const { data: user } = await supabaseAdmin.auth.admin.getUserById(data.userId);
-    if (user.user?.email === OWNER_EMAIL) throw new Error("Não é possível remover o owner");
+    return await setUserRole({ data: { email: data.email, role: "admin", action: "add" } });
+  });
+export const revokeAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertOwner(context as { userId: string; claims: { email?: string } });
+    const { data: u } = await supabaseAdmin.auth.admin.getUserById(data.userId);
+    if (u.user?.email === OWNER_EMAIL) throw new Error("Não é possível remover o owner");
     const { error } = await supabaseAdmin.from("user_roles")
       .delete().eq("user_id", data.userId).eq("role", "admin");
     if (error) throw new Error(error.message);
