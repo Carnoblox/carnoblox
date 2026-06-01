@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      game_changelogs: {
+        Row: {
+          created_at: string
+          game_id: string
+          id: string
+          notes: string
+          released_at: string
+          version: string
+        }
+        Insert: {
+          created_at?: string
+          game_id: string
+          id?: string
+          notes: string
+          released_at?: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          game_id?: string
+          id?: string
+          notes?: string
+          released_at?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_changelogs_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       games: {
         Row: {
           apk_path: string
@@ -59,6 +94,33 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -94,7 +156,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "moderator" | "uploader"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -222,7 +284,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "moderator", "uploader"],
     },
   },
 } as const
