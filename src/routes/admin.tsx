@@ -71,9 +71,8 @@ function AdminPage() {
   const listFn = useServerFn(listGames);
   const deleteFn = useServerFn(deleteGame);
   const featuredFn = useServerFn(setFeatured);
-  const listAdminsFn = useServerFn(listAdmins);
-  const promoteFn = useServerFn(promoteAdmin);
-  const revokeFn = useServerFn(revokeAdmin);
+  const listUsersFn = useServerFn(listManagedUsers);
+  const setRoleFn = useServerFn(setUserRole);
   const qc = useQueryClient();
 
   useEffect(() => {
