@@ -31,7 +31,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { ChangelogEditor } from "@/components/changelog-section";
 import { toast } from "sonner";
-import { Trash2, Upload, Edit, Star, StarOff, Download, ShieldPlus, ShieldX, Users } from "lucide-react";
+import { Trash2, Upload, Edit, Star, StarOff, Download, ShieldPlus, Users } from "lucide-react";
 
 type Role = "admin" | "moderator" | "uploader";
 const ALL_ROLES: Role[] = ["admin", "moderator", "uploader"];
