@@ -364,30 +364,52 @@ function AdminPage() {
         </Button>
       </section>
 
-      {/* Gerenciar admins — só owner */}
+      {/* Gerenciar permissões — só owner */}
       {isOwner && (
         <section className="mt-8 rounded-2xl border border-border bg-card/50 p-6">
-          <h2 className="text-xl font-semibold flex items-center gap-2"><ShieldPlus className="h-5 w-5" /> Administradores</h2>
-          <p className="text-xs text-muted-foreground mt-1">Apenas você (owner) vê esta seção. O usuário precisa já ter se cadastrado.</p>
+          <h2 className="text-xl font-semibold flex items-center gap-2"><Users className="h-5 w-5" /> Permissões</h2>
+          <p className="text-xs text-muted-foreground mt-1">Apenas você (owner) vê esta seção. Usuários precisam já estar cadastrados.</p>
           <div className="flex gap-2 mt-4">
             <Input type="email" placeholder="email@exemplo.com" value={newAdminEmail}
               onChange={(e) => setNewAdminEmail(e.target.value)} />
-            <Button onClick={handlePromote} disabled={!newAdminEmail}>Promover</Button>
+            <Button onClick={handlePromote} disabled={!newAdminEmail} className="gap-1">
+              <ShieldPlus className="h-4 w-4" /> Tornar admin
+            </Button>
           </div>
-          <ul className="mt-4 space-y-2">
-            {adminsQ.data?.map((a) => (
-              <li key={a.user_id} className="flex items-center justify-between rounded-lg border border-border bg-card/40 p-3">
-                <span className="text-sm">{a.email ?? a.user_id}{a.email === OWNER_EMAIL && <span className="ml-2 text-xs text-primary">(owner)</span>}</span>
-                {a.email !== OWNER_EMAIL && (
-                  <Button variant="ghost" size="sm" onClick={() => handleRevoke(a.user_id)} className="text-destructive">
-                    <ShieldX className="h-4 w-4" />
-                  </Button>
-                )}
-              </li>
+          <div className="mt-4 space-y-2">
+            {usersQ.data?.map((u) => (
+              <div key={u.user_id} className="rounded-lg border border-border bg-card/40 p-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-sm truncate">
+                    {u.email ?? u.user_id}
+                    {u.email === OWNER_EMAIL && <Badge variant="default" className="ml-2 text-[10px]">owner</Badge>}
+                  </span>
+                  <div className="flex gap-3">
+                    {ALL_ROLES.map((r) => {
+                      const has = u.roles.includes(r);
+                      const locked = u.email === OWNER_EMAIL && r === "admin";
+                      return (
+                        <label key={r} className={`flex items-center gap-1.5 text-xs ${locked ? "opacity-50" : "cursor-pointer"}`}>
+                          <Checkbox
+                            checked={has}
+                            disabled={locked || !u.email}
+                            onCheckedChange={() => u.email && handleToggleRole(u.email, r, has)}
+                          />
+                          {r}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             ))}
-          </ul>
+            {usersQ.data?.length === 0 && (
+              <p className="text-xs text-muted-foreground">Nenhum usuário com permissões atribuídas ainda.</p>
+            )}
+          </div>
         </section>
       )}
+
 
       {/* Lista de jogos */}
       <section className="mt-10">
