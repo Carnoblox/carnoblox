@@ -133,6 +133,13 @@ function GamePage() {
           </p>
         </div>
       </div>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-semibold flex items-center gap-2 mb-5">
+          <History className="h-5 w-5 text-primary" /> Histórico de versões
+        </h2>
+        <ChangelogTimeline gameId={game.id} />
+      </section>
     </div>
   );
 }
