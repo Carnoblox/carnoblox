@@ -249,28 +249,27 @@ function AdminPage() {
     }
   };
 
-  const handlePromote = async () => {
-    if (!newAdminEmail) return;
+  const handleToggleRole = async (email: string, role: Role, currentlyHas: boolean) => {
     try {
-      await promoteFn({ data: { email: newAdminEmail } });
-      toast.success("Promovido a admin");
-      setNewAdminEmail("");
-      qc.invalidateQueries({ queryKey: ["admins"] });
+      await setRoleFn({ data: { email, role, action: currentlyHas ? "remove" : "add" } });
+      qc.invalidateQueries({ queryKey: ["managedUsers"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
     }
   };
 
-  const handleRevoke = async (userId: string) => {
-    if (!confirm("Remover este admin?")) return;
+  const handlePromote = async () => {
+    if (!newAdminEmail) return;
     try {
-      await revokeFn({ data: { userId } });
-      toast.success("Removido");
-      qc.invalidateQueries({ queryKey: ["admins"] });
+      await setRoleFn({ data: { email: newAdminEmail, role: "admin", action: "add" } });
+      toast.success("Promovido a admin");
+      setNewAdminEmail("");
+      qc.invalidateQueries({ queryKey: ["managedUsers"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
     }
   };
+
 
   const handleExport = async () => {
     try {
