@@ -445,41 +445,51 @@ function AdminPage() {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Editar jogo</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>Título</Label>
-              <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+          <Tabs defaultValue="info">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="info">Informações</TabsTrigger>
+              <TabsTrigger value="changelog">Changelog</TabsTrigger>
+            </TabsList>
+            <TabsContent value="info" className="space-y-3 mt-3">
               <div>
-                <Label>Versão</Label>
-                <Input value={editVersion} onChange={(e) => setEditVersion(e.target.value)} className="mt-1" />
+                <Label>Título</Label>
+                <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Versão</Label>
+                  <Input value={editVersion} onChange={(e) => setEditVersion(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Package</Label>
+                  <Input value={editPkg} onChange={(e) => setEditPkg(e.target.value)} className="mt-1" />
+                </div>
               </div>
               <div>
-                <Label>Package</Label>
-                <Input value={editPkg} onChange={(e) => setEditPkg(e.target.value)} className="mt-1" />
+                <Label>Descrição</Label>
+                <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={4} className="mt-1" />
               </div>
-            </div>
-            <div>
-              <Label>Descrição</Label>
-              <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={4} className="mt-1" />
-            </div>
-            <div>
-              <Label>Substituir capa (opcional)</Label>
-              <Input type="file" accept="image/*" onChange={(e) => setEditCover(e.target.files?.[0] ?? null)} className="mt-1" />
-            </div>
-            <div>
-              <Label>Substituir APK (opcional)</Label>
-              <Input type="file" accept=".apk" onChange={(e) => setEditApk(e.target.files?.[0] ?? null)} className="mt-1" />
-            </div>
-            {progress && <p className="text-sm text-muted-foreground">{progress}</p>}
-          </div>
+              <div>
+                <Label>Substituir capa (opcional)</Label>
+                <Input type="file" accept="image/*" onChange={(e) => setEditCover(e.target.files?.[0] ?? null)} className="mt-1" />
+              </div>
+              <div>
+                <Label>Substituir APK (opcional)</Label>
+                <Input type="file" accept=".apk" onChange={(e) => setEditApk(e.target.files?.[0] ?? null)} className="mt-1" />
+              </div>
+              {progress && <p className="text-sm text-muted-foreground">{progress}</p>}
+            </TabsContent>
+            <TabsContent value="changelog" className="mt-3">
+              {editing && <ChangelogEditor gameId={editing.id} />}
+            </TabsContent>
+          </Tabs>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button onClick={handleSaveEdit} disabled={!!progress}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }
