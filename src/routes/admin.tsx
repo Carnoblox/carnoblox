@@ -11,9 +11,8 @@ import {
   listGames,
   deleteGame,
   setFeatured,
-  listAdmins,
-  promoteAdmin,
-  revokeAdmin,
+  listManagedUsers,
+  setUserRole,
 } from "@/lib/games.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -27,8 +26,15 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { ChangelogEditor } from "@/components/changelog-section";
 import { toast } from "sonner";
-import { Trash2, Upload, Edit, Star, StarOff, Download, ShieldPlus, ShieldX } from "lucide-react";
+import { Trash2, Upload, Edit, Star, StarOff, Download, ShieldPlus, Users } from "lucide-react";
+
+type Role = "admin" | "moderator" | "uploader";
+const ALL_ROLES: Role[] = ["admin", "moderator", "uploader"];
 
 const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
 
@@ -65,9 +71,8 @@ function AdminPage() {
   const listFn = useServerFn(listGames);
   const deleteFn = useServerFn(deleteGame);
   const featuredFn = useServerFn(setFeatured);
-  const listAdminsFn = useServerFn(listAdmins);
-  const promoteFn = useServerFn(promoteAdmin);
-  const revokeFn = useServerFn(revokeAdmin);
+  const listUsersFn = useServerFn(listManagedUsers);
+  const setRoleFn = useServerFn(setUserRole);
   const qc = useQueryClient();
 
   useEffect(() => {
@@ -84,9 +89,9 @@ function AdminPage() {
 
   const gamesQ = useQuery({ queryKey: ["games"], queryFn: () => listFn() });
 
-  const adminsQ = useQuery({
-    queryKey: ["admins"],
-    queryFn: () => listAdminsFn(),
+  const usersQ = useQuery({
+    queryKey: ["managedUsers"],
+    queryFn: () => listUsersFn(),
     enabled: !!user && isOwner,
   });
 
@@ -244,28 +249,27 @@ function AdminPage() {
     }
   };
 
-  const handlePromote = async () => {
-    if (!newAdminEmail) return;
+  const handleToggleRole = async (email: string, role: Role, currentlyHas: boolean) => {
     try {
-      await promoteFn({ data: { email: newAdminEmail } });
-      toast.success("Promovido a admin");
-      setNewAdminEmail("");
-      qc.invalidateQueries({ queryKey: ["admins"] });
+      await setRoleFn({ data: { email, role, action: currentlyHas ? "remove" : "add" } });
+      qc.invalidateQueries({ queryKey: ["managedUsers"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
     }
   };
 
-  const handleRevoke = async (userId: string) => {
-    if (!confirm("Remover este admin?")) return;
+  const handlePromote = async () => {
+    if (!newAdminEmail) return;
     try {
-      await revokeFn({ data: { userId } });
-      toast.success("Removido");
-      qc.invalidateQueries({ queryKey: ["admins"] });
+      await setRoleFn({ data: { email: newAdminEmail, role: "admin", action: "add" } });
+      toast.success("Promovido a admin");
+      setNewAdminEmail("");
+      qc.invalidateQueries({ queryKey: ["managedUsers"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
     }
   };
+
 
   const handleExport = async () => {
     try {
@@ -360,30 +364,52 @@ function AdminPage() {
         </Button>
       </section>
 
-      {/* Gerenciar admins — só owner */}
+      {/* Gerenciar permissões — só owner */}
       {isOwner && (
         <section className="mt-8 rounded-2xl border border-border bg-card/50 p-6">
-          <h2 className="text-xl font-semibold flex items-center gap-2"><ShieldPlus className="h-5 w-5" /> Administradores</h2>
-          <p className="text-xs text-muted-foreground mt-1">Apenas você (owner) vê esta seção. O usuário precisa já ter se cadastrado.</p>
+          <h2 className="text-xl font-semibold flex items-center gap-2"><Users className="h-5 w-5" /> Permissões</h2>
+          <p className="text-xs text-muted-foreground mt-1">Apenas você (owner) vê esta seção. Usuários precisam já estar cadastrados.</p>
           <div className="flex gap-2 mt-4">
             <Input type="email" placeholder="email@exemplo.com" value={newAdminEmail}
               onChange={(e) => setNewAdminEmail(e.target.value)} />
-            <Button onClick={handlePromote} disabled={!newAdminEmail}>Promover</Button>
+            <Button onClick={handlePromote} disabled={!newAdminEmail} className="gap-1">
+              <ShieldPlus className="h-4 w-4" /> Tornar admin
+            </Button>
           </div>
-          <ul className="mt-4 space-y-2">
-            {adminsQ.data?.map((a) => (
-              <li key={a.user_id} className="flex items-center justify-between rounded-lg border border-border bg-card/40 p-3">
-                <span className="text-sm">{a.email ?? a.user_id}{a.email === OWNER_EMAIL && <span className="ml-2 text-xs text-primary">(owner)</span>}</span>
-                {a.email !== OWNER_EMAIL && (
-                  <Button variant="ghost" size="sm" onClick={() => handleRevoke(a.user_id)} className="text-destructive">
-                    <ShieldX className="h-4 w-4" />
-                  </Button>
-                )}
-              </li>
+          <div className="mt-4 space-y-2">
+            {usersQ.data?.map((u) => (
+              <div key={u.user_id} className="rounded-lg border border-border bg-card/40 p-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-sm truncate">
+                    {u.email ?? u.user_id}
+                    {u.email === OWNER_EMAIL && <Badge variant="default" className="ml-2 text-[10px]">owner</Badge>}
+                  </span>
+                  <div className="flex gap-3">
+                    {ALL_ROLES.map((r) => {
+                      const has = u.roles.includes(r);
+                      const locked = u.email === OWNER_EMAIL && r === "admin";
+                      return (
+                        <label key={r} className={`flex items-center gap-1.5 text-xs ${locked ? "opacity-50" : "cursor-pointer"}`}>
+                          <Checkbox
+                            checked={has}
+                            disabled={locked || !u.email}
+                            onCheckedChange={() => u.email && handleToggleRole(u.email, r, has)}
+                          />
+                          {r}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             ))}
-          </ul>
+            {usersQ.data?.length === 0 && (
+              <p className="text-xs text-muted-foreground">Nenhum usuário com permissões atribuídas ainda.</p>
+            )}
+          </div>
         </section>
       )}
+
 
       {/* Lista de jogos */}
       <section className="mt-10">
@@ -419,41 +445,51 @@ function AdminPage() {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Editar jogo</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>Título</Label>
-              <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+          <Tabs defaultValue="info">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="info">Informações</TabsTrigger>
+              <TabsTrigger value="changelog">Changelog</TabsTrigger>
+            </TabsList>
+            <TabsContent value="info" className="space-y-3 mt-3">
               <div>
-                <Label>Versão</Label>
-                <Input value={editVersion} onChange={(e) => setEditVersion(e.target.value)} className="mt-1" />
+                <Label>Título</Label>
+                <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Versão</Label>
+                  <Input value={editVersion} onChange={(e) => setEditVersion(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Package</Label>
+                  <Input value={editPkg} onChange={(e) => setEditPkg(e.target.value)} className="mt-1" />
+                </div>
               </div>
               <div>
-                <Label>Package</Label>
-                <Input value={editPkg} onChange={(e) => setEditPkg(e.target.value)} className="mt-1" />
+                <Label>Descrição</Label>
+                <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={4} className="mt-1" />
               </div>
-            </div>
-            <div>
-              <Label>Descrição</Label>
-              <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={4} className="mt-1" />
-            </div>
-            <div>
-              <Label>Substituir capa (opcional)</Label>
-              <Input type="file" accept="image/*" onChange={(e) => setEditCover(e.target.files?.[0] ?? null)} className="mt-1" />
-            </div>
-            <div>
-              <Label>Substituir APK (opcional)</Label>
-              <Input type="file" accept=".apk" onChange={(e) => setEditApk(e.target.files?.[0] ?? null)} className="mt-1" />
-            </div>
-            {progress && <p className="text-sm text-muted-foreground">{progress}</p>}
-          </div>
+              <div>
+                <Label>Substituir capa (opcional)</Label>
+                <Input type="file" accept="image/*" onChange={(e) => setEditCover(e.target.files?.[0] ?? null)} className="mt-1" />
+              </div>
+              <div>
+                <Label>Substituir APK (opcional)</Label>
+                <Input type="file" accept=".apk" onChange={(e) => setEditApk(e.target.files?.[0] ?? null)} className="mt-1" />
+              </div>
+              {progress && <p className="text-sm text-muted-foreground">{progress}</p>}
+            </TabsContent>
+            <TabsContent value="changelog" className="mt-3">
+              {editing && <ChangelogEditor gameId={editing.id} />}
+            </TabsContent>
+          </Tabs>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button onClick={handleSaveEdit} disabled={!!progress}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }

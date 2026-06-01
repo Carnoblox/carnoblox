@@ -1,23 +1,29 @@
+import { useEffect, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Menu, User, Settings, Download, Info, LogIn, LogOut, Shield, Moon, Sun, Trash2 } from "lucide-react";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
+  Menu, User, Settings, Download, Info, LogIn, LogOut, Shield, Moon, Sun,
+  Trash2, Search, Sparkles, ChevronRight, UserCircle2, Upload,
+} from "lucide-react";
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
+} from "@/components/ui/accordion";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/components/theme-provider";
 import { supabase } from "@/integrations/supabase/client";
-import { checkIsAdmin } from "@/lib/games.functions";
+import { checkIsAdmin, getMyProfile } from "@/lib/games.functions";
 import { getDownloads, clearDownloads, type DownloadEntry } from "@/lib/downloads";
+
+const APP_VERSION = "1.2.0";
 
 export function AppDrawer() {
   const { user } = useAuth();
@@ -26,30 +32,51 @@ export function AppDrawer() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [downloads, setDownloads] = useState<DownloadEntry[]>([]);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [search, setSearch] = useState("");
+
   const checkFn = useServerFn(checkIsAdmin);
+  const profileFn = useServerFn(getMyProfile);
 
   const adminQ = useQuery({
-    queryKey: ["isAdmin", user?.id],
+    queryKey: ["roles", user?.id],
     queryFn: () => checkFn(),
+    enabled: !!user,
+  });
+  const profileQ = useQuery({
+    queryKey: ["myProfile", user?.id],
+    queryFn: () => profileFn(),
     enabled: !!user,
   });
 
   useEffect(() => {
-    if (open) setDownloads(getDownloads());
+    if (open) {
+      setDownloads(getDownloads());
+      setConfirmClear(false);
+    }
   }, [open]);
 
-  const name =
+  const canUpload = !!adminQ.data && (adminQ.data.isAdmin || adminQ.data.isUploader);
+
+  const displayName =
+    profileQ.data?.display_name ||
     (user?.user_metadata?.full_name as string | undefined) ||
-    (user?.user_metadata?.name as string | undefined) ||
     user?.email?.split("@")[0] ||
     "";
-  const initials = name ? name.slice(0, 2).toUpperCase() : "?";
+  const initials = displayName ? displayName.slice(0, 2).toUpperCase() : "?";
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     qc.invalidateQueries();
     router.invalidate();
     setOpen(false);
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = search.trim();
+    setOpen(false);
+    router.navigate({ to: "/", search: q ? { q } : {} });
   };
 
   return (
@@ -62,38 +89,73 @@ export function AppDrawer() {
           <Menu className="h-5 w-5" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 flex flex-col gap-0 p-0">
-        <SheetHeader className="p-6 border-b border-border">
+      <SheetContent
+        side="left"
+        className="w-full max-w-[360px] p-0 flex flex-col gap-0 bg-background"
+      >
+        <SheetHeader className="sr-only">
           <SheetTitle>Menu</SheetTitle>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto">
-          {/* Perfil */}
-          <section className="p-6 border-b border-border">
-            <div className="flex items-center gap-3">
-              <Avatar className="h-12 w-12 border border-border">
-                <AvatarFallback className="bg-primary/20 text-primary font-semibold">
-                  {user ? initials : <User className="h-5 w-5" />}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                {user ? (
-                  <>
-                    <p className="font-medium truncate">{name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Não conectado</p>
-                )}
+        {/* Hero / Profile header */}
+        <div className="relative overflow-hidden border-b border-border bg-card-gradient">
+          <div className="absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.35),transparent_60%)] pointer-events-none" />
+          <div className="relative px-6 pt-6 pb-5">
+            {user ? (
+              <Link
+                to="/profile"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 group"
+              >
+                <Avatar className="h-14 w-14 border-2 border-primary/40 shadow-glow">
+                  {profileQ.data?.avatar_url && (
+                    <AvatarImage src={profileQ.data.avatar_url} alt={displayName} />
+                  )}
+                  <AvatarFallback className="bg-primary/20 text-primary font-bold text-lg">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold truncate group-hover:text-primary transition">
+                    {displayName}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {adminQ.data?.isAdmin && (
+                      <Badge variant="default" className="text-[10px] h-4 px-1.5">admin</Badge>
+                    )}
+                    {adminQ.data?.isModerator && (
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">moderator</Badge>
+                    )}
+                    {adminQ.data?.isUploader && (
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">uploader</Badge>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition" />
+              </Link>
+            ) : (
+              <div className="flex items-center gap-3">
+                <Avatar className="h-14 w-14 border border-border">
+                  <AvatarFallback className="bg-muted">
+                    <User className="h-6 w-6 text-muted-foreground" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">Visitante</p>
+                  <p className="text-xs text-muted-foreground">Entre para acompanhar downloads e perfil</p>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Quick actions */}
             <div className="mt-4 flex gap-2">
               {user ? (
                 <Button variant="outline" size="sm" onClick={handleLogout} className="flex-1">
                   <LogOut className="h-4 w-4" /> Sair
                 </Button>
               ) : (
-                <Button asChild size="sm" className="flex-1" onClick={() => setOpen(false)}>
+                <Button asChild size="sm" className="flex-1 shadow-glow" onClick={() => setOpen(false)}>
                   <Link to="/login"><LogIn className="h-4 w-4" /> Entrar</Link>
                 </Button>
               )}
@@ -103,81 +165,167 @@ export function AppDrawer() {
                 </Button>
               )}
             </div>
-          </section>
+          </div>
+        </div>
 
-          {/* Configurações */}
-          <section className="p-6 border-b border-border">
-            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-2 mb-3">
-              <Settings className="h-3.5 w-3.5" /> Configurações
-            </h3>
-            <button
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="w-full flex items-center justify-between rounded-md border border-border bg-card/40 px-3 py-2.5 text-sm hover:bg-secondary transition"
-            >
-              <span className="flex items-center gap-2">
-                {theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-                Tema
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {theme === "dark" ? "Escuro" : "Claro"}
-              </span>
-            </button>
-          </section>
+        {/* Search */}
+        <form onSubmit={handleSearch} className="px-4 py-3 border-b border-border">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar jogos..."
+              className="pl-9 h-9 bg-card/40"
+            />
+          </div>
+        </form>
 
-          {/* Meus downloads */}
-          <section className="p-6 border-b border-border">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-2">
-                <Download className="h-3.5 w-3.5" /> Meus downloads
-              </h3>
-              {downloads.length > 0 && (
-                <button
-                  onClick={() => { clearDownloads(); setDownloads([]); }}
-                  className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1"
-                >
-                  <Trash2 className="h-3 w-3" /> Limpar
-                </button>
-              )}
-            </div>
-            {downloads.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Nenhum download ainda.</p>
-            ) : (
-              <ul className="space-y-1">
-                {downloads.slice(0, 8).map((d) => (
-                  <li key={d.slug}>
-                    <Link
-                      to="/game/$slug"
-                      params={{ slug: d.slug }}
-                      onClick={() => setOpen(false)}
-                      className="block px-2 py-1.5 rounded text-sm hover:bg-secondary truncate"
-                    >
-                      {d.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Sobre */}
-          <section className="p-6">
-            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-2 mb-3">
-              <Info className="h-3.5 w-3.5" /> Sobre
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              ApkArcade é um catálogo privado e curado de jogos em APK para Android.
-            </p>
-            <Separator className="my-3" />
-            <p className="text-xs text-muted-foreground">
-              Contato:{" "}
-              <a
-                href="mailto:samueldejesussouza524@gmail.com"
-                className="text-primary hover:underline"
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto">
+          {canUpload && (
+            <div className="px-4 pt-3">
+              <Button
+                asChild
+                variant="outline"
+                className="w-full justify-start gap-2 border-primary/30 hover:bg-primary/10"
+                onClick={() => setOpen(false)}
               >
-                samueldejesussouza524@gmail.com
-              </a>
-            </p>
-          </section>
+                <Link to="/admin"><Upload className="h-4 w-4 text-primary" /> Publicar novo jogo</Link>
+              </Button>
+            </div>
+          )}
+
+          <Accordion type="multiple" defaultValue={["downloads", "settings"]} className="px-2 py-2">
+            {/* Downloads */}
+            <AccordionItem value="downloads" className="border-none">
+              <AccordionTrigger className="px-2 py-3 hover:no-underline rounded-md hover:bg-secondary/50">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <Download className="h-4 w-4 text-primary" /> Meus downloads
+                  {downloads.length > 0 && (
+                    <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">
+                      {downloads.length}
+                    </Badge>
+                  )}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="px-2 pb-2">
+                {downloads.length === 0 ? (
+                  <p className="text-xs text-muted-foreground px-2 py-3">Nenhum download ainda.</p>
+                ) : (
+                  <>
+                    <ul className="space-y-0.5">
+                      {downloads.slice(0, 10).map((d) => (
+                        <li key={d.slug}>
+                          <Link
+                            to="/game/$slug"
+                            params={{ slug: d.slug }}
+                            onClick={() => setOpen(false)}
+                            className="flex items-center justify-between gap-2 px-2 py-2 rounded-md text-sm hover:bg-secondary group"
+                          >
+                            <span className="truncate">{d.title}</span>
+                            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-2 px-2">
+                      {confirmClear ? (
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="flex-1 h-7 text-xs"
+                            onClick={() => { clearDownloads(); setDownloads([]); setConfirmClear(false); }}
+                          >
+                            Confirmar
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setConfirmClear(false)}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmClear(true)}
+                          className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1"
+                        >
+                          <Trash2 className="h-3 w-3" /> Limpar histórico
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Settings */}
+            <AccordionItem value="settings" className="border-none">
+              <AccordionTrigger className="px-2 py-3 hover:no-underline rounded-md hover:bg-secondary/50">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <Settings className="h-4 w-4 text-primary" /> Configurações
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="px-2 pb-2">
+                <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-md bg-card/40 border border-border">
+                  <span className="flex items-center gap-2 text-sm">
+                    {theme === "dark" ? (
+                      <Moon className="h-4 w-4 text-primary" />
+                    ) : (
+                      <Sun className="h-4 w-4 text-primary" />
+                    )}
+                    Tema {theme === "dark" ? "escuro" : "claro"}
+                  </span>
+                  <Switch
+                    checked={theme === "dark"}
+                    onCheckedChange={(c) => setTheme(c ? "dark" : "light")}
+                    aria-label="Alternar tema"
+                  />
+                </div>
+                {user && (
+                  <Link
+                    to="/profile"
+                    onClick={() => setOpen(false)}
+                    className="mt-1 flex items-center justify-between px-3 py-2.5 rounded-md hover:bg-secondary text-sm"
+                  >
+                    <span className="flex items-center gap-2">
+                      <UserCircle2 className="h-4 w-4 text-primary" /> Editar perfil
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Link>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* About */}
+            <AccordionItem value="about" className="border-none">
+              <AccordionTrigger className="px-2 py-3 hover:no-underline rounded-md hover:bg-secondary/50">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <Info className="h-4 w-4 text-primary" /> Sobre & ajuda
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pb-2 space-y-2 text-sm text-muted-foreground">
+                <p className="leading-relaxed">
+                  <span className="text-foreground font-medium">ApkArcade</span> é um catálogo privado e curado de jogos em APK para Android.
+                </p>
+                <p className="text-xs">
+                  Dúvidas?{" "}
+                  <a href="mailto:samueldejesussouza524@gmail.com" className="text-primary hover:underline">
+                    Contato
+                  </a>
+                </p>
+                <p className="text-xs flex items-center gap-1 pt-2 border-t border-border/60">
+                  <Sparkles className="h-3 w-3 text-primary" />
+                  Após baixar um APK, habilite "instalar de fontes desconhecidas" no Android.
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground flex items-center justify-between">
+          <span>ApkArcade <span className="text-foreground/70">v{APP_VERSION}</span></span>
+          <span>Midnight Gamer</span>
         </div>
       </SheetContent>
     </Sheet>
