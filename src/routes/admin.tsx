@@ -89,9 +89,9 @@ function AdminPage() {
 
   const gamesQ = useQuery({ queryKey: ["games"], queryFn: () => listFn() });
 
-  const adminsQ = useQuery({
-    queryKey: ["admins"],
-    queryFn: () => listAdminsFn(),
+  const usersQ = useQuery({
+    queryKey: ["managedUsers"],
+    queryFn: () => listUsersFn(),
     enabled: !!user && isOwner,
   });
 
