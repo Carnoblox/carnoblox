@@ -4,7 +4,8 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getGame } from "@/lib/games.functions";
 import { addDownload } from "@/lib/downloads";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, Gamepad2 } from "lucide-react";
+import { ArrowLeft, Download, Gamepad2, History } from "lucide-react";
+import { ChangelogTimeline } from "@/components/changelog-section";
 
 const gameOpts = (slug: string) =>
   queryOptions({
