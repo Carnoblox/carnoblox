@@ -1,132 +1,57 @@
-## 1. Banco de dados (migração)
+Você pediu ~30 features de uma vez. Vou entregar em fases pra não quebrar o site e pra você revisar cada bloco. Confirme/ajuste antes de eu começar.
 
-```sql
--- Changelog por jogo
-CREATE TABLE public.game_changelogs (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  game_id uuid NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
-  version text NOT NULL,
-  notes text NOT NULL,
-  released_at timestamptz NOT NULL DEFAULT now(),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT ON public.game_changelogs TO anon, authenticated;
-GRANT ALL ON public.game_changelogs TO service_role;
-ALTER TABLE public.game_changelogs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Anyone can view changelogs" ON public.game_changelogs FOR SELECT USING (true);
-CREATE POLICY "Admins manage changelogs" ON public.game_changelogs FOR ALL TO authenticated
-  USING (has_role(auth.uid(),'admin')) WITH CHECK (has_role(auth.uid(),'admin'));
+## Fase 1 — Rebrand e limpeza (rápido)
+- Renomear "ApkArcade" → **Carnoblox Games** em todo o site, `<title>`, OG tags, `llms.txt`, `manifest`, README, footer, drawer.
+- Remover palavras "privado" e "curado" e reescrever frases (hero, meta description, llms.txt).
+- Remover botões "Admin" e "Sair" do canto superior direito (ficam só no drawer).
+- Mover "Buscar jogos" do drawer para o catálogo (input no topo da lista em `/`).
+- Adicionar confirmação ao sair (AlertDialog).
 
--- Perfis de usuário (nome, avatar, bio)
-CREATE TABLE public.profiles (
-  user_id uuid PRIMARY KEY,
-  display_name text,
-  avatar_url text,
-  bio text,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT ON public.profiles TO anon, authenticated;
-GRANT INSERT, UPDATE ON public.profiles TO authenticated;
-GRANT ALL ON public.profiles TO service_role;
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Profiles public read" ON public.profiles FOR SELECT USING (true);
-CREATE POLICY "User manages own profile" ON public.profiles FOR ALL TO authenticated
-  USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+## Fase 2 — Perfis, @ único e data de nascimento
+- Migração: colunas `handle` (citext único), `birth_date`, `show_birth_date` em `profiles`. Trigger pra impedir alterar `handle` mais de 1x/30 dias (opcional — me diga se quer).
+- Página de perfil: campo "@usuario" (validação `^[a-z0-9_]{3,20}$`, único), data de nascimento, toggle "Mostrar idade pra todos / ninguém".
+- Função `searchUsersByHandle` server-fn para busca por "@".
 
--- Permissões granulares (além de admin)
-ALTER TYPE app_role ADD VALUE IF NOT EXISTS 'moderator';
-ALTER TYPE app_role ADD VALUE IF NOT EXISTS 'uploader';
+## Fase 3 — Conta e suporte
+- "Excluir minha conta" no perfil: envia email com código OTP (Supabase `signInWithOtp` reaproveitado) e só apaga após confirmação. Requer server-fn admin que delete `auth.users` via `supabaseAdmin.auth.admin.deleteUser`.
+- Página `/support`: form (nome opcional, email\*, dispositivo\*, mensagem\*). Envia email pra você via **Resend** (precisa do secret `RESEND_API_KEY` — vou pedir quando chegarmos aqui). Destinatário: `samueldejesussouza524@gmail.com`.
 
--- Trigger para criar profile vazio no signup
-CREATE OR REPLACE FUNCTION public.handle_new_user_profile()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-  INSERT INTO public.profiles (user_id, display_name)
-  VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email,'@',1)))
-  ON CONFLICT DO NOTHING;
-  RETURN NEW;
-END $$;
-CREATE TRIGGER on_auth_user_profile AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user_profile();
+## Fase 4 — Catálogo Play Store-like + filtros + ratings
+- Migração: `games.genre` (enum), `games.age_rating` (L/10/12/14/16/18), `games.downloads_count` (int), tabela `game_ratings` (user_id, game_id, stars 1-5, unique).
+- Form admin: dropdowns gênero e faixa etária ao criar/editar jogo.
+- Página do jogo: layout estilo Play Store — capa grande, métricas (★ média, downloads, tamanho, faixa etária), descrição, changelog (já existe), **"Jogos parecidos"** abaixo (mesmo gênero, exclui o atual).
+- Contador de downloads incrementa via server-fn ao clicar baixar.
+- Componente de estrelas (★1-5) que só logado pode votar.
+- Catálogo: barra de busca + filtros (gênero, faixa etária, avaliação mínima, ordenar por mais/menos downloads).
 
--- Bucket para avatares
-INSERT INTO storage.buckets (id, name, public) VALUES ('avatars','avatars',true) ON CONFLICT DO NOTHING;
-CREATE POLICY "Avatars public read" ON storage.objects FOR SELECT USING (bucket_id='avatars');
-CREATE POLICY "Users upload own avatar" ON storage.objects FOR INSERT TO authenticated
-  WITH CHECK (bucket_id='avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
-CREATE POLICY "Users update own avatar" ON storage.objects FOR UPDATE TO authenticated
-  USING (bucket_id='avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
-```
+## Fase 5 — Permissões e área do owner
+- Mover pra nova rota `/owner` (só `samueldejesussouza524@gmail.com`):
+  - Promover/revogar admin, moderador, uploader
+  - **Exportar ZIP do site** (remover de `/admin`)
+  - Lista de **usuários online agora** (via Supabase Realtime Presence)
+- Em `/admin` ficam só: criar/editar/destacar jogos + changelog (admin, moderator, uploader conforme já implementado).
 
-## 2. Gaveta lateral (UX melhorado)
+## Fase 6 — Chat (admins entre si + DMs entre usuários)
+- Tabelas: `conversations`, `conversation_members`, `messages` com RLS estrita.
+- Página `/admin/chat` — sala compartilhada entre admins/moderators.
+- Drawer "Mensagens" → busca usuário por "@" → abre DM.
+- Regra de idade: server-fn `canMessage(targetUserId)` valida `abs(idade_a - idade_b) <= 3`. Se eu (remetente) não tenho `birth_date` → toast "Adicione sua data de nascimento". Se destinatário não tem → aviso "Esse usuário não informou a idade" e bloqueia. Idade calculada server-side; nunca expõe email do outro.
+- Realtime via `postgres_changes` na tabela `messages`.
 
-`src/components/app-drawer.tsx` — refatoração:
-- Header da gaveta com gradiente Midnight + avatar grande clicável → vai para `/profile`.
-- Seções colapsáveis (Accordion) com ícone + contador (downloads: badge com nº).
-- Busca rápida no topo (input que filtra link para `/?q=`).
-- Atalho "Novo jogo" só para admin/uploader.
-- Toggle de tema com Switch animado (não botão chato).
-- Item "Limpar histórico" com confirmação inline.
-- Footer fixo com versão do app + link GitHub-style "Sobre".
-- Largura responsiva (w-full em mobile <480px, 360px desktop).
-- Animação stagger nos itens ao abrir (CSS).
+## Fase 7 — IA de imagens no drawer (NSFW)
+- Aviso honesto: **não posso garantir NSFW** via Lovable AI Gateway nem provedores comuns (OpenAI/Google bloqueiam por política de conteúdo). Posso entregar o chat de imagens via gateway com modelos suportados (gemini image / gpt-image-2) mas eles **vão recusar conteúdo explícito**. Se você quiser NSFW de verdade vai precisar de um provedor terceiro (ex.: API própria, modelos self-hosted como SDXL+LoRA) — você fornece a chave/URL e eu integro. **Por favor escolha**: (a) integrar com Lovable AI (sem NSFW), (b) você me dá endpoint de terceiro, (c) pular essa feature.
 
-## 3. Página de perfil (`src/routes/profile.tsx`)
+## Fase 8 — ZIP export completo
+- Adicionar ao ZIP: drawer, página admin/owner, login funcional (form que aponta pro Supabase via JS embarcado com `VITE_SUPABASE_URL`/anon key), perfil, suporte, chat (somente leitura/placeholder — chat real exige backend rodando), filtros, ratings.
+- Validar ZIP: rodar script que descompacta em `/tmp`, serve com `python -m http.server`, navega com browser tool e confere render das páginas principais. Anexar relatório.
 
-- Avatar com upload (clique → input file → sobe pro bucket `avatars/<uid>/avatar.<ext>` → atualiza `profiles.avatar_url`).
-- Editar `display_name` e `bio`.
-- Mostrar email (read-only) e roles atuais do usuário (badges).
-- Botão "Sair".
+---
 
-## 4. Changelog por jogo
+## Perguntas antes de começar
+1. Posso rodar a **Fase 1** agora (rebrand + limpeza + UX rápido)?
+2. Email de suporte → **Resend** ok? Você adiciona `RESEND_API_KEY` quando eu pedir?
+3. NSFW: opção (a), (b) ou (c)?
+4. "@" handle: bloqueio troca após escolher, ou permite trocar livremente?
+5. Excluir conta: OTP por email basta, ou quer também senha?
 
-- Server fns: `listChangelog(gameId)`, `addChangelogEntry`, `deleteChangelogEntry`.
-- `src/routes/game.$slug.tsx`: nova seção "Histórico de versões" com timeline (versão + data + notas markdown-light).
-- `src/routes/admin.tsx`: dentro do dialog de edição do jogo, aba "Changelog" com lista + form (versão + notas).
-
-## 5. Permissões expandidas
-
-- Server fns admin (owner-only): `setUserRole(email, role, action: 'add'|'remove')` substituindo as antigas.
-- UI admin: tabela de usuários com checkboxes por role (admin/moderator/uploader).
-- `has_role` continua igual; novas roles só ampliam o vocabulário.
-- Frontend: `uploader` pode criar/editar jogos mas não gerenciar usuários nem exportar; `moderator` pode editar changelogs e featured.
-
-## 6. ZIP export — site completo idêntico
-
-Substituir o HTML estático por **build SPA real** com todas as features:
-
-`src/routes/api/admin/export.ts` reescrito:
-- Roda `bun run build` não é viável (worker), então embute **bundle pré-renderizado** com React em runtime via CDN, ou serve o app inteiro como dados JSON + um HTML que carrega React/ReactDOM/React Router de CDN (esbuild-wasm seria pesado demais).
-- **Abordagem escolhida**: HTML estático **rico** que replica TODAS as telas visíveis:
-  - `index.html` — catálogo com busca client-side (JS embutido), seção "Em destaque", gaveta lateral funcional (perfil local, tema, downloads em localStorage, sobre).
-  - `game/<slug>.html` — página do jogo + changelog completo + botão download.
-  - `profile.html` — placeholder explicando que requer backend.
-  - `admin.html` — placeholder idem.
-  - `about.html`, `help.html`.
-  - `assets/styles.css` — tema Midnight Gamer completo (dark + light vars).
-  - `assets/app.js` — drawer toggle, busca, tema, downloads localStorage, filtros.
-  - `assets/data.json` — dump completo (games + changelogs + featured) para o JS consumir.
-  - `covers/*`, `apks/*`, `avatars/*` (todos os avatares públicos).
-  - `manifest.json`, `robots.txt`, `sitemap.xml`, `llms.txt`, `README.md` detalhado.
-  - `404.html`.
-
-## 7. Arquivos afetados
-
-**Novos:**
-- `src/routes/profile.tsx`
-- `src/components/profile-editor.tsx`
-- `src/components/changelog-section.tsx`
-- `src/components/changelog-admin.tsx`
-
-**Editados:**
-- migration nova
-- `src/components/app-drawer.tsx` (UX refeito)
-- `src/lib/games.functions.ts` (changelog + perfis + roles expandidas)
-- `src/routes/admin.tsx` (aba changelog, tabela de usuários com roles múltiplas)
-- `src/routes/game.$slug.tsx` (seção changelog)
-- `src/routes/api/admin/export.ts` (export completo com todas as páginas + assets)
-- `src/routes/__root.tsx` (link de perfil no header se logado)
-- `src/styles.css` (tokens novos para drawer)
-
-Sem libs novas (já temos `fflate`, shadcn Accordion/Switch).
+Responda essas 5 e eu começo pela Fase 1 imediatamente. Se quiser reordenar fases, é só falar.
