@@ -45,17 +45,17 @@ export const Route = createFileRoute("/api/admin/export")({
         files["assets/app.js"] = strToU8(APP_JS);
         files["robots.txt"] = strToU8("User-agent: *\nAllow: /\n");
         files["README.md"] = strToU8(README_MD);
-        files["llms.txt"] = strToU8("# ApkArcade\n\nCatálogo privado de jogos em APK para Android.\n");
+        files["llms.txt"] = strToU8("# Carnoblox Games\n\nCatálogo de jogos em APK para Android.\n");
         files["manifest.json"] = strToU8(JSON.stringify({
-          name: "ApkArcade", short_name: "ApkArcade",
-          description: "Catálogo curado de jogos APK", start_url: "/", display: "standalone",
+          name: "Carnoblox Games", short_name: "Carnoblox Games",
+          description: "Catálogo de jogos APK", start_url: "/", display: "standalone",
           background_color: "#120f30", theme_color: "#7c5cff",
         }, null, 2));
         files["404.html"] = strToU8(simplePage("Página não encontrada",
           `<h1>404</h1><p>Essa página não existe.</p><a class="btn" href="/index.html">← Voltar</a>`));
         files["about.html"] = strToU8(simplePage("Sobre",
-          `<h1>Sobre o ApkArcade</h1>
-           <p>Catálogo privado e curado de jogos em APK para Android. Site exportado estaticamente.</p>
+          `<h1>Sobre o Carnoblox Games</h1>
+           <p>Catálogo de jogos em APK para Android. Site exportado estaticamente.</p>
            <p>Contato: <a href="mailto:samueldejesussouza524@gmail.com">samueldejesussouza524@gmail.com</a></p>`));
         files["help.html"] = strToU8(simplePage("Ajuda",
           `<h1>Ajuda</h1>
@@ -143,7 +143,7 @@ ${gameEntries.map(g => `<url><loc>${baseUrl}/game/${g.slug}.html</loc></url>`).j
           status: 200,
           headers: {
             "Content-Type": "application/zip",
-            "Content-Disposition": `attachment; filename="apkarcade-site-${new Date().toISOString().slice(0, 10)}.zip"`,
+            "Content-Disposition": `attachment; filename="carnoblox-games-${new Date().toISOString().slice(0, 10)}.zip"`,
             "Content-Length": String(blob.byteLength),
           },
         });
@@ -167,7 +167,7 @@ function formatDate(iso: string) {
 
 function topbar() {
   return `<header class="topbar">
-  <a class="brand" href="/index.html">🎮 ApkArcade</a>
+  <a class="brand" href="/index.html">🎮 Carnoblox Games</a>
   <nav class="topnav">
     <a href="/index.html">Catálogo</a>
     <a href="/about.html">Sobre</a>
@@ -179,7 +179,7 @@ function topbar() {
 function simplePage(title: string, body: string) {
   return `<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)} — ApkArcade</title>
+<title>${escapeHtml(title)} — Carnoblox Games</title>
 <link rel="stylesheet" href="/assets/styles.css">
 </head><body>${topbar()}<main class="container narrow">${body}</main></body></html>`;
 }
@@ -197,15 +197,15 @@ function indexHtml(games: { slug: string; title: string; coverFile?: string; siz
   return `<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ApkArcade — Catálogo de Jogos APK</title>
-<meta name="description" content="Catálogo curado de jogos em APK para Android.">
+<title>Carnoblox Games — Catálogo de Jogos APK</title>
+<meta name="description" content="Catálogo de jogos em APK para Android.">
 <link rel="stylesheet" href="assets/styles.css">
 </head><body>
 ${topbar()}
 <main class="container">
   <section class="hero">
-    <h1>ApkArcade</h1>
-    <p>Catálogo curado de jogos em APK para Android.</p>
+    <h1>Carnoblox Games</h1>
+    <p>Catálogo de jogos em APK para Android.</p>
     <input id="q" class="search" placeholder="🔍 Buscar jogos...">
   </section>
   ${featured.length ? `<h2>★ Em destaque</h2><div class="grid" data-grid>${featured.map(card).join("")}</div>` : ""}
@@ -227,7 +227,7 @@ function gamePageHtml(g: { title: string; description?: string | null; version?:
         </li>`).join("")}</ol>`;
   return `<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(g.title)} — ApkArcade</title>
+<title>${escapeHtml(g.title)} — Carnoblox Games</title>
 <meta name="description" content="${escapeHtml((g.description || "").slice(0, 155))}">
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body>
@@ -309,7 +309,7 @@ h2 { font-size:1.5rem; margin:2rem 0 1rem; }
 .timeline p { margin:.25rem 0 0; color:rgba(241,240,250,.8); line-height:1.5; }
 `;
 
-const APP_JS = `// ApkArcade static — busca e tema
+const APP_JS = `// Carnoblox Games static — busca e tema
 (function(){
   // tema
   const saved = localStorage.getItem('theme') || 'dark';
@@ -329,9 +329,9 @@ const APP_JS = `// ApkArcade static — busca e tema
 })();
 `;
 
-const README_MD = `# ApkArcade — site estático
+const README_MD = `# Carnoblox Games — site estático
 
-Site exportado estaticamente do ApkArcade. Conteúdo:
+Site exportado estaticamente do Carnoblox Games. Conteúdo:
 
 - \`index.html\` — catálogo com busca client-side
 - \`game/<slug>.html\` — uma página por jogo + changelog

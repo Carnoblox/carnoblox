@@ -10,10 +10,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Entrar — ApkArcade" },
-      { name: "description", content: "Acesse sua conta no ApkArcade para administrar o catálogo privado de jogos em APK, com login por e-mail ou Google." },
-      { property: "og:title", content: "Entrar — ApkArcade" },
-      { property: "og:description", content: "Acesse sua conta no ApkArcade para administrar o catálogo privado de jogos em APK, com login por e-mail ou Google." },
+      { title: "Entrar — Carnoblox Games" },
+      { name: "description", content: "Acesse sua conta no Carnoblox Games para administrar o catálogo de jogos em APK, com login por e-mail ou Google." },
+      { property: "og:title", content: "Entrar — Carnoblox Games" },
+      { property: "og:description", content: "Acesse sua conta no Carnoblox Games para administrar o catálogo de jogos em APK, com login por e-mail ou Google." },
       { property: "og:url", content: "/login" },
     ],
     links: [{ rel: "canonical", href: "/login" }],
@@ -75,7 +75,7 @@ function LoginPage() {
           {mode === "signin" ? "Entrar" : "Criar conta"}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Acesse sua conta no ApkArcade
+          Acesse sua conta no Carnoblox Games
         </p>
 
         <Button

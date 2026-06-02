@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Menu, User, Settings, Download, Info, LogIn, LogOut, Shield, Moon, Sun,
-  Trash2, Search, Sparkles, ChevronRight, UserCircle2, Upload,
+  Trash2, Sparkles, ChevronRight, UserCircle2, Upload,
 } from "lucide-react";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger,
@@ -12,11 +12,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
+
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/components/theme-provider";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,7 +37,7 @@ export function AppDrawer() {
   const [open, setOpen] = useState(false);
   const [downloads, setDownloads] = useState<DownloadEntry[]>([]);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [search, setSearch] = useState("");
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   const checkFn = useServerFn(checkIsAdmin);
   const profileFn = useServerFn(getMyProfile);
@@ -65,18 +69,12 @@ export function AppDrawer() {
     "";
   const initials = displayName ? displayName.slice(0, 2).toUpperCase() : "?";
 
-  const handleLogout = async () => {
+  const doLogout = async () => {
     await supabase.auth.signOut();
     qc.invalidateQueries();
     router.invalidate();
+    setConfirmLogout(false);
     setOpen(false);
-  };
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = search.trim();
-    setOpen(false);
-    router.navigate({ to: "/", search: q ? { q } : {} });
   };
 
   return (
@@ -151,7 +149,7 @@ export function AppDrawer() {
             {/* Quick actions */}
             <div className="mt-4 flex gap-2">
               {user ? (
-                <Button variant="outline" size="sm" onClick={handleLogout} className="flex-1">
+                <Button variant="outline" size="sm" onClick={() => setConfirmLogout(true)} className="flex-1">
                   <LogOut className="h-4 w-4" /> Sair
                 </Button>
               ) : (
@@ -168,18 +166,6 @@ export function AppDrawer() {
           </div>
         </div>
 
-        {/* Search */}
-        <form onSubmit={handleSearch} className="px-4 py-3 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar jogos..."
-              className="pl-9 h-9 bg-card/40"
-            />
-          </div>
-        </form>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto">
@@ -305,7 +291,7 @@ export function AppDrawer() {
               </AccordionTrigger>
               <AccordionContent className="px-3 pb-2 space-y-2 text-sm text-muted-foreground">
                 <p className="leading-relaxed">
-                  <span className="text-foreground font-medium">ApkArcade</span> é um catálogo privado e curado de jogos em APK para Android.
+                  <span className="text-foreground font-medium">Carnoblox Games</span> é um catálogo de jogos em APK para Android.
                 </p>
                 <p className="text-xs">
                   Dúvidas?{" "}
@@ -324,10 +310,25 @@ export function AppDrawer() {
 
         {/* Footer */}
         <div className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground flex items-center justify-between">
-          <span>ApkArcade <span className="text-foreground/70">v{APP_VERSION}</span></span>
+          <span>Carnoblox Games <span className="text-foreground/70">v{APP_VERSION}</span></span>
           <span>Midnight Gamer</span>
         </div>
       </SheetContent>
+
+      <AlertDialog open={confirmLogout} onOpenChange={setConfirmLogout}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sair da conta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você precisará entrar novamente para acessar seu perfil e downloads.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={doLogout}>Sair</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }

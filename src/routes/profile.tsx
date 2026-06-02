@@ -19,8 +19,8 @@ import { Camera, LogOut, Shield, Save } from "lucide-react";
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Meu perfil — ApkArcade" },
-      { name: "description", content: "Gerencie seu perfil no ApkArcade." },
+      { title: "Meu perfil — Carnoblox Games" },
+      { name: "description", content: "Gerencie seu perfil no Carnoblox Games." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
