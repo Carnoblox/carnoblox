@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/admin/export")({
         files["llms.txt"] = strToU8("# Carnoblox Games\n\nCatálogo de jogos em APK para Android.\n");
         files["manifest.json"] = strToU8(JSON.stringify({
           name: "Carnoblox Games", short_name: "Carnoblox Games",
-          description: "Catálogo curado de jogos APK", start_url: "/", display: "standalone",
+          description: "Catálogo de jogos APK", start_url: "/", display: "standalone",
           background_color: "#120f30", theme_color: "#7c5cff",
         }, null, 2));
         files["404.html"] = strToU8(simplePage("Página não encontrada",
@@ -143,7 +143,7 @@ ${gameEntries.map(g => `<url><loc>${baseUrl}/game/${g.slug}.html</loc></url>`).j
           status: 200,
           headers: {
             "Content-Type": "application/zip",
-            "Content-Disposition": `attachment; filename="apkarcade-site-${new Date().toISOString().slice(0, 10)}.zip"`,
+            "Content-Disposition": `attachment; filename="carnoblox-games-${new Date().toISOString().slice(0, 10)}.zip"`,
             "Content-Length": String(blob.byteLength),
           },
         });
@@ -198,14 +198,14 @@ function indexHtml(games: { slug: string; title: string; coverFile?: string; siz
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carnoblox Games — Catálogo de Jogos APK</title>
-<meta name="description" content="Catálogo curado de jogos em APK para Android.">
+<meta name="description" content="Catálogo de jogos em APK para Android.">
 <link rel="stylesheet" href="assets/styles.css">
 </head><body>
 ${topbar()}
 <main class="container">
   <section class="hero">
     <h1>Carnoblox Games</h1>
-    <p>Catálogo curado de jogos em APK para Android.</p>
+    <p>Catálogo de jogos em APK para Android.</p>
     <input id="q" class="search" placeholder="🔍 Buscar jogos...">
   </section>
   ${featured.length ? `<h2>★ Em destaque</h2><div class="grid" data-grid>${featured.map(card).join("")}</div>` : ""}
