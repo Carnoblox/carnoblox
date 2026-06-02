@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { listGames } from "@/lib/games.functions";
-import { Gamepad2, Download } from "lucide-react";
+import { Gamepad2, Download, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 const gamesQueryOptions = queryOptions({
   queryKey: ["games"],
@@ -12,10 +14,10 @@ const gamesQueryOptions = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ApkArcade — Catálogo privado de jogos em APK para Android" },
-      { name: "description", content: "Catálogo privado e curado de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
-      { property: "og:title", content: "ApkArcade — Catálogo privado de jogos em APK para Android" },
-      { property: "og:description", content: "Catálogo privado e curado de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
+      { title: "Carnoblox Games — Catálogo de jogos em APK para Android" },
+      { name: "description", content: "Catálogo de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
+      { property: "og:title", content: "Carnoblox Games — Catálogo de jogos em APK para Android" },
+      { property: "og:description", content: "Catálogo de jogos em APK para Android. Baixe direto, sem links externos, sem redirecionamentos e sem rodeios." },
       { property: "og:url", content: "/" },
     ],
     links: [{ rel: "canonical", href: "/" }],
@@ -25,8 +27,8 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
-          name: "ApkArcade",
-          description: "Catálogo privado e curado de jogos em APK para Android.",
+          name: "Carnoblox Games",
+          description: "Catálogo de jogos em APK para Android.",
         }),
       },
     ],
@@ -47,27 +49,42 @@ function formatSize(bytes: number | null) {
 function Home() {
   const fn = useServerFn(listGames);
   const { data: games } = useSuspenseQuery({ ...gamesQueryOptions, queryFn: () => fn() });
+  const [q, setQ] = useState("");
 
   return (
     <div className="min-h-screen">
       <section className="bg-hero border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-20 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-4 py-1.5 text-xs uppercase tracking-widest text-muted-foreground">
-            <Gamepad2 className="h-3.5 w-3.5" /> Arcade privado
+            <Gamepad2 className="h-3.5 w-3.5" /> Arcade
           </div>
           <h1 className="mt-6 text-5xl md:text-7xl font-bold tracking-tight text-glow">
-            ApkArcade — Catálogo de Jogos APK
+            Carnoblox Games — Catálogo de Jogos APK
           </h1>
           <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-            Catálogo curado de jogos em APK. Toque, baixe e jogue — sem links externos, sem rodeios.
+            Toque, baixe e jogue — sem links externos, sem rodeios.
           </p>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-12">
+        <div className="relative mb-8 max-w-xl">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar jogos..."
+            className="pl-9 h-11 bg-card/40"
+            aria-label="Buscar jogos"
+          />
+        </div>
         {(() => {
-          const featured = games.filter((g) => g.featured);
-          const rest = games.filter((g) => !g.featured);
+          const term = q.trim().toLowerCase();
+          const filtered = term
+            ? games.filter((g) => g.title.toLowerCase().includes(term))
+            : games;
+          const featured = filtered.filter((g) => g.featured);
+          const rest = filtered.filter((g) => !g.featured);
           const renderGrid = (list: typeof games) => (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
               {list.map((g) => (
