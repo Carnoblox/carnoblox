@@ -127,6 +127,13 @@ function Home() {
               </div>
             );
           }
+          if (filtered.length === 0) {
+            return (
+              <div className="rounded-xl border border-dashed border-border bg-card/30 p-12 text-center text-muted-foreground">
+                Nenhum jogo encontrado para "{q}".
+              </div>
+            );
+          }
 
           return (
             <>
