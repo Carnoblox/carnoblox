@@ -291,7 +291,7 @@ export function AppDrawer() {
               </AccordionTrigger>
               <AccordionContent className="px-3 pb-2 space-y-2 text-sm text-muted-foreground">
                 <p className="leading-relaxed">
-                  <span className="text-foreground font-medium">ApkArcade</span> é um catálogo privado e curado de jogos em APK para Android.
+                  <span className="text-foreground font-medium">Carnoblox Games</span> é um catálogo de jogos em APK para Android.
                 </p>
                 <p className="text-xs">
                   Dúvidas?{" "}
@@ -310,10 +310,25 @@ export function AppDrawer() {
 
         {/* Footer */}
         <div className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground flex items-center justify-between">
-          <span>ApkArcade <span className="text-foreground/70">v{APP_VERSION}</span></span>
+          <span>Carnoblox Games <span className="text-foreground/70">v{APP_VERSION}</span></span>
           <span>Midnight Gamer</span>
         </div>
       </SheetContent>
+
+      <AlertDialog open={confirmLogout} onOpenChange={setConfirmLogout}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sair da conta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você precisará entrar novamente para acessar seu perfil e downloads.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={doLogout}>Sair</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
