@@ -1,6 +1,6 @@
-# ApkArcade
+# Carnoblox Games
 
-> Catálogo privado e curado de jogos em APK para Android, com download direto e sem links externos.
+> Catálogo de jogos em APK para Android, com download direto e sem links externos.
 
 ## Pages
 

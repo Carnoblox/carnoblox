@@ -14,7 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
-import { Gamepad2, LogIn, LogOut, Shield } from "lucide-react";
+import { Gamepad2, LogIn } from "lucide-react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppDrawer } from "@/components/app-drawer";
 
@@ -59,14 +59,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ApkArcade — Catálogo privado de jogos em APK" },
-      { name: "description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
-      { property: "og:site_name", content: "ApkArcade" },
+      { title: "Carnoblox Games — Catálogo de jogos em APK" },
+      { name: "description", content: "Carnoblox Games é um catálogo de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
+      { property: "og:site_name", content: "Carnoblox Games" },
       { property: "og:type", content: "website" },
-      { property: "og:title", content: "ApkArcade — Catálogo privado de jogos em APK" },
-      { name: "twitter:title", content: "ApkArcade — Catálogo privado de jogos em APK" },
-      { property: "og:description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
-      { name: "twitter:description", content: "ApkArcade é um catálogo privado e curado de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
+      { property: "og:title", content: "Carnoblox Games — Catálogo de jogos em APK" },
+      { name: "twitter:title", content: "Carnoblox Games — Catálogo de jogos em APK" },
+      { property: "og:description", content: "Carnoblox Games é um catálogo de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
+      { name: "twitter:description", content: "Carnoblox Games é um catálogo de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fa9baea9-9cd4-43c5-91c3-5d93642dc8aa" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fa9baea9-9cd4-43c5-91c3-5d93642dc8aa" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -78,8 +78,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "ApkArcade",
-          description: "Catálogo privado e curado de jogos em APK para Android.",
+          name: "Carnoblox Games",
+          description: "Catálogo de jogos em APK para Android.",
         }),
       },
     ],
@@ -104,13 +104,6 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function Header() {
   const { user } = useAuth();
-  const router = useRouter();
-  const qc = useQueryClient();
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    qc.invalidateQueries();
-    router.invalidate();
-  };
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-lg">
       <div className="mx-auto max-w-6xl px-6 h-14 flex items-center justify-between gap-2">
@@ -118,34 +111,17 @@ function Header() {
           <AppDrawer />
           <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
             <Gamepad2 className="h-5 w-5 text-primary" />
-            ApkArcade
+            Carnoblox Games
           </Link>
         </div>
-        <nav className="flex items-center gap-2 text-sm">
-          {user ? (
-            <>
-              <Link
-                to="/admin"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition"
-              >
-                <Shield className="h-4 w-4" /> Admin
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition text-muted-foreground"
-              >
-                <LogOut className="h-4 w-4" /> Sair
-              </button>
-            </>
-          ) : (
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition"
-            >
-              <LogIn className="h-4 w-4" /> Entrar
-            </Link>
-          )}
-        </nav>
+        {!user && (
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition text-sm"
+          >
+            <LogIn className="h-4 w-4" /> Entrar
+          </Link>
+        )}
       </div>
     </header>
   );
