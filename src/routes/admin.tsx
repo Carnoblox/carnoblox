@@ -41,8 +41,8 @@ const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin — ApkArcade" },
-      { name: "description", content: "Painel restrito de administração do ApkArcade." },
+      { title: "Admin — Carnoblox Games" },
+      { name: "description", content: "Painel restrito de administração do Carnoblox Games." },
       { name: "robots", content: "noindex, nofollow" },
     ],
     links: [{ rel: "canonical", href: "/admin" }],

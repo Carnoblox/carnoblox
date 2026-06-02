@@ -20,14 +20,14 @@ export const Route = createFileRoute("/game/$slug")({
     return game;
   },
   head: ({ params, loaderData }) => {
-    const fallback = `Baixe o APK de ${loaderData?.title ?? "este jogo"} no ApkArcade — catálogo privado e curado de jogos em APK para Android, com download direto.`;
+    const fallback = `Baixe o APK de ${loaderData?.title ?? "este jogo"} no Carnoblox Games — catálogo de jogos em APK para Android, com download direto.`;
     const desc = loaderData?.description?.trim()
       ? loaderData.description.slice(0, 155)
       : fallback;
     return {
       meta: loaderData
         ? [
-            { title: `${loaderData.title} — ApkArcade` },
+            { title: `${loaderData.title} — Carnoblox Games` },
             { name: "description", content: desc },
             { property: "og:title", content: loaderData.title },
             { property: "og:description", content: desc },
