@@ -120,12 +120,14 @@ function AdminPage() {
   // admin mgmt
   const [newAdminEmail, setNewAdminEmail] = useState("");
 
-  const openEdit = (g: GameRow) => {
+  const openEdit = (g: GameRow & { genre?: string | null; age_rating?: string | null }) => {
     setEditing(g);
     setEditTitle(g.title);
     setEditDesc(g.description ?? "");
     setEditVersion(g.version ?? "");
     setEditPkg("");
+    setEditGenre(g.genre ?? "");
+    setEditAge((g.age_rating ?? "") as typeof editAge);
     setEditCover(null);
     setEditApk(null);
   };
