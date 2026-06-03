@@ -225,6 +225,8 @@ function AdminPage() {
           version: editVersion || undefined,
           packageName: editPkg || undefined,
           coverPath, apkPath, sizeBytes,
+          genre: editGenre || undefined,
+          ageRating: editAge || undefined,
         },
       });
       toast.success("Atualizado");
