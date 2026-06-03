@@ -186,6 +186,8 @@ export const updateGame = createServerFn({ method: "POST" })
     coverPath?: string;
     apkPath?: string;
     sizeBytes?: number;
+    genre?: string;
+    ageRating?: string;
   }) =>
     z.object({
       id: z.string().uuid(),
@@ -196,24 +198,19 @@ export const updateGame = createServerFn({ method: "POST" })
       coverPath: z.string().max(300).optional(),
       apkPath: z.string().max(300).optional(),
       sizeBytes: z.number().int().nonnegative().optional(),
+      genre: z.string().max(40).optional(),
+      ageRating: z.enum(["L","10","12","14","16","18"]).optional(),
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await assertUploader(context.userId);
-    const patch: {
-      title: string;
-      description: string | null;
-      version: string | null;
-      package_name: string | null;
-      updated_at: string;
-      cover_url?: string;
-      apk_path?: string;
-      size_bytes?: number;
-    } = {
+    const patch: Record<string, unknown> = {
       title: data.title,
       description: data.description ?? null,
       version: data.version ?? null,
       package_name: data.packageName ?? null,
+      genre: data.genre ?? null,
+      age_rating: data.ageRating ?? null,
       updated_at: new Date().toISOString(),
     };
     if (data.coverPath) {
