@@ -19,7 +19,7 @@ type Role = (typeof ROLES)[number];
 export const listGames = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await supabaseAdmin
     .from("games")
-    .select("id, title, slug, description, version, size_bytes, cover_url, featured, created_at")
+    .select("id, title, slug, description, version, size_bytes, cover_url, featured, created_at, genre, age_rating, downloads_count")
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
