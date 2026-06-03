@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          title: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          title?: string | null
+        }
+        Relationships: []
+      }
       game_changelogs: {
         Row: {
           created_at: string
@@ -49,13 +112,46 @@ export type Database = {
           },
         ]
       }
+      game_ratings: {
+        Row: {
+          comment: string | null
+          created_at: string
+          game_id: string
+          id: string
+          stars: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          game_id: string
+          id?: string
+          stars: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          game_id?: string
+          id?: string
+          stars?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       games: {
         Row: {
+          age_rating: string | null
           apk_path: string
           cover_url: string | null
           created_at: string
           description: string | null
+          downloads_count: number
           featured: boolean
+          genre: string | null
           id: string
           package_name: string | null
           size_bytes: number | null
@@ -65,11 +161,14 @@ export type Database = {
           version: string | null
         }
         Insert: {
+          age_rating?: string | null
           apk_path: string
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          downloads_count?: number
           featured?: boolean
+          genre?: string | null
           id?: string
           package_name?: string | null
           size_bytes?: number | null
@@ -79,11 +178,14 @@ export type Database = {
           version?: string | null
         }
         Update: {
+          age_rating?: string | null
           apk_path?: string
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          downloads_count?: number
           featured?: boolean
+          genre?: string | null
           id?: string
           package_name?: string | null
           size_bytes?: number | null
@@ -94,30 +196,96 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
           bio: string | null
+          birth_date: string | null
           created_at: string
           display_name: string | null
+          handle: string | null
+          show_birth_date: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          birth_date?: string | null
           created_at?: string
           display_name?: string | null
+          handle?: string | null
+          show_birth_date?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          birth_date?: string | null
           created_at?: string
           display_name?: string | null
+          handle?: string | null
+          show_birth_date?: boolean
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      support_tickets: {
+        Row: {
+          created_at: string
+          device: string
+          email: string
+          id: string
+          message: string
+          name: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          device: string
+          email: string
+          id?: string
+          message: string
+          name?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          device?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string | null
+          status?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -152,6 +320,15 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      increment_game_downloads: {
+        Args: { _game_id: string }
+        Returns: undefined
+      }
+      is_admin_room: { Args: { _conv: string }; Returns: boolean }
+      is_conversation_member: {
+        Args: { _conv: string; _user: string }
         Returns: boolean
       }
     }
