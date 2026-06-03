@@ -270,33 +270,6 @@ function AdminPage() {
   };
 
 
-  const handleExport = async () => {
-    try {
-      setExportBusy(true);
-      toast.info("Gerando .zip... isso pode demorar (baixa todos os APKs).");
-      const { data: sess } = await supabase.auth.getSession();
-      const token = sess.session?.access_token;
-      if (!token) throw new Error("Sessão expirada");
-      const res = await fetch("/api/admin/export", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Falha (${res.status})`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `carnoblox-games-${new Date().toISOString().slice(0, 10)}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success("Download iniciado");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao exportar");
-    } finally {
-      setExportBusy(false);
-    }
-  };
 
   if (loading || adminQ.isLoading) {
     return <div className="p-12 text-center text-muted-foreground">Carregando...</div>;
