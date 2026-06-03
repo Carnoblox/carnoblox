@@ -169,6 +169,33 @@ export function AppDrawer() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto">
+          {user && (
+            <nav className="px-2 pt-2 grid grid-cols-2 gap-1">
+              <Link to="/chat" onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-secondary text-sm">
+                <MessageSquare className="h-4 w-4 text-primary" /> Chat
+              </Link>
+              <Link to="/support" onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-secondary text-sm">
+                <LifeBuoy className="h-4 w-4 text-primary" /> Suporte
+              </Link>
+            </nav>
+          )}
+          {!user && (
+            <div className="px-2 pt-2">
+              <Link to="/support" onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-secondary text-sm">
+                <LifeBuoy className="h-4 w-4 text-primary" /> Suporte
+              </Link>
+            </div>
+          )}
+          {user?.email === "samueldejesussouza524@gmail.com" && (
+            <div className="px-4 pt-3">
+              <Button asChild variant="outline" className="w-full justify-start gap-2 border-primary/30 hover:bg-primary/10" onClick={() => setOpen(false)}>
+                <Link to="/owner"><Crown className="h-4 w-4 text-primary" /> Painel do Owner</Link>
+              </Button>
+            </div>
+          )}
           {canUpload && (
             <div className="px-4 pt-3">
               <Button
