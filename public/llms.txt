@@ -1,7 +1,11 @@
 # Carnoblox Games
 
-> Catálogo de jogos em APK para Android, com download direto e sem links externos.
+> Catálogo de jogos em APK para Android com download direto.
 
 ## Pages
 
-- [Início](/): Biblioteca de jogos disponíveis para download em APK.
+- [Início](/): Biblioteca de jogos com busca por título e filtro por gênero.
+- [Perfil](/profile): @ único, data de nascimento, avatar e bio.
+- [Chat](/chat): Sala dos admins e DMs (limite de 3 anos de diferença de idade).
+- [Suporte](/support): Reporte bugs ou peça ajuda.
+- [u/&lt;handle&gt;](/u/seu_handle): Perfil público.
