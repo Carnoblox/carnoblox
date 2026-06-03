@@ -123,7 +123,7 @@ function AdminPage() {
   // admin mgmt
   const [newAdminEmail, setNewAdminEmail] = useState("");
 
-  const openEdit = (g: GameRow & { genre?: string | null; age_rating?: string | null }) => {
+  const openEdit = (g: GameRow) => {
     setEditing(g);
     setEditTitle(g.title);
     setEditDesc(g.description ?? "");
