@@ -59,6 +59,9 @@ type GameRow = {
   size_bytes: number | null;
   cover_url: string | null;
   featured: boolean;
+  genre: string | null;
+  age_rating: string | null;
+  downloads_count: number;
 };
 
 function AdminPage() {
