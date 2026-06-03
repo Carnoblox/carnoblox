@@ -49,8 +49,8 @@ function PublicProfile() {
   const onMessage = async () => {
     if (!user) { navigate({ to: "/login" }); return; }
     try {
-      const r = await startFn({ data: { handle: p.handle! } });
-      navigate({ to: "/chat", search: { c: r.conversationId } as Record<string, string> });
+      await startFn({ data: { handle: p.handle! } });
+      navigate({ to: "/chat" });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro");
     }
