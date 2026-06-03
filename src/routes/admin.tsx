@@ -115,7 +115,6 @@ function AdminPage() {
 
   // admin mgmt
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [exportBusy, setExportBusy] = useState(false);
 
   const openEdit = (g: GameRow) => {
     setEditing(g);
