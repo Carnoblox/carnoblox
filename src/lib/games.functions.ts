@@ -100,6 +100,8 @@ export const saveGame = createServerFn({ method: "POST" })
       sizeBytes: number;
       apkPath: string;
       coverPath?: string;
+      genre?: string;
+      ageRating?: string;
     }) =>
       z
         .object({
@@ -111,6 +113,8 @@ export const saveGame = createServerFn({ method: "POST" })
           sizeBytes: z.number().int().nonnegative(),
           apkPath: z.string().min(1).max(300),
           coverPath: z.string().max(300).optional(),
+          genre: z.string().max(40).optional(),
+          ageRating: z.enum(["L","10","12","14","16","18"]).optional(),
         })
         .parse(d),
   )
@@ -130,6 +134,8 @@ export const saveGame = createServerFn({ method: "POST" })
         size_bytes: data.sizeBytes,
         apk_path: data.apkPath,
         cover_url: coverUrl,
+        genre: data.genre ?? null,
+        age_rating: data.ageRating ?? null,
       })
       .select()
       .single();
