@@ -464,6 +464,25 @@ function AdminPage() {
                   <Input value={editPkg} onChange={(e) => setEditPkg(e.target.value)} className="mt-1" />
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Gênero</Label>
+                  <Input value={editGenre} onChange={(e) => setEditGenre(e.target.value)} maxLength={40} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Classificação</Label>
+                  <select value={editAge} onChange={(e) => setEditAge(e.target.value as typeof editAge)}
+                    className="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">—</option>
+                    <option value="L">Livre</option>
+                    <option value="10">10+</option>
+                    <option value="12">12+</option>
+                    <option value="14">14+</option>
+                    <option value="16">16+</option>
+                    <option value="18">18+</option>
+                  </select>
+                </div>
+              </div>
               <div>
                 <Label>Descrição</Label>
                 <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={4} className="mt-1" />
