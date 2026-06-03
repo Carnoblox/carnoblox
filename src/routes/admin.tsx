@@ -318,6 +318,25 @@ function AdminPage() {
             <Input id="pkg" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="com.example.game" className="mt-1" />
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="genre">Gênero</Label>
+            <Input id="genre" value={genre} onChange={(e) => setGenre(e.target.value)} placeholder="Ação, RPG, Casual…" maxLength={40} className="mt-1" />
+          </div>
+          <div>
+            <Label htmlFor="age">Classificação etária</Label>
+            <select id="age" value={ageRating} onChange={(e) => setAgeRating(e.target.value as typeof ageRating)}
+              className="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-sm">
+              <option value="">—</option>
+              <option value="L">Livre</option>
+              <option value="10">10+</option>
+              <option value="12">12+</option>
+              <option value="14">14+</option>
+              <option value="16">16+</option>
+              <option value="18">18+</option>
+            </select>
+          </div>
+        </div>
         <div>
           <Label htmlFor="desc">Descrição</Label>
           <Textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={2000} className="mt-1" />
