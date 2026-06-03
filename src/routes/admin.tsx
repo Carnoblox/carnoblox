@@ -59,6 +59,9 @@ type GameRow = {
   size_bytes: number | null;
   cover_url: string | null;
   featured: boolean;
+  genre: string | null;
+  age_rating: string | null;
+  downloads_count: number;
 };
 
 function AdminPage() {
@@ -100,6 +103,8 @@ function AdminPage() {
   const [description, setDescription] = useState("");
   const [version, setVersion] = useState("");
   const [packageName, setPackageName] = useState("");
+  const [genre, setGenre] = useState("");
+  const [ageRating, setAgeRating] = useState<"" | "L" | "10" | "12" | "14" | "16" | "18">("");
   const [apkFile, setApkFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -110,12 +115,13 @@ function AdminPage() {
   const [editDesc, setEditDesc] = useState("");
   const [editVersion, setEditVersion] = useState("");
   const [editPkg, setEditPkg] = useState("");
+  const [editGenre, setEditGenre] = useState("");
+  const [editAge, setEditAge] = useState<"" | "L" | "10" | "12" | "14" | "16" | "18">("");
   const [editCover, setEditCover] = useState<File | null>(null);
   const [editApk, setEditApk] = useState<File | null>(null);
 
   // admin mgmt
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [exportBusy, setExportBusy] = useState(false);
 
   const openEdit = (g: GameRow) => {
     setEditing(g);
@@ -123,6 +129,8 @@ function AdminPage() {
     setEditDesc(g.description ?? "");
     setEditVersion(g.version ?? "");
     setEditPkg("");
+    setEditGenre(g.genre ?? "");
+    setEditAge((g.age_rating ?? "") as typeof editAge);
     setEditCover(null);
     setEditApk(null);
   };
@@ -160,11 +168,14 @@ function AdminPage() {
           sizeBytes: apkFile.size,
           apkPath: urls.apk.path,
           coverPath,
+          genre: genre || undefined,
+          ageRating: ageRating || undefined,
         },
       });
 
       toast.success("Jogo publicado!");
       setTitle(""); setDescription(""); setVersion(""); setPackageName("");
+      setGenre(""); setAgeRating("");
       setApkFile(null); setCoverFile(null);
       qc.invalidateQueries({ queryKey: ["games"] });
     } catch (err) {
@@ -217,6 +228,8 @@ function AdminPage() {
           version: editVersion || undefined,
           packageName: editPkg || undefined,
           coverPath, apkPath, sizeBytes,
+          genre: editGenre || undefined,
+          ageRating: editAge || undefined,
         },
       });
       toast.success("Atualizado");
@@ -271,33 +284,6 @@ function AdminPage() {
   };
 
 
-  const handleExport = async () => {
-    try {
-      setExportBusy(true);
-      toast.info("Gerando .zip... isso pode demorar (baixa todos os APKs).");
-      const { data: sess } = await supabase.auth.getSession();
-      const token = sess.session?.access_token;
-      if (!token) throw new Error("Sessão expirada");
-      const res = await fetch("/api/admin/export", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Falha (${res.status})`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `carnoblox-games-${new Date().toISOString().slice(0, 10)}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success("Download iniciado");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao exportar");
-    } finally {
-      setExportBusy(false);
-    }
-  };
 
   if (loading || adminQ.isLoading) {
     return <div className="p-12 text-center text-muted-foreground">Carregando...</div>;
@@ -335,6 +321,25 @@ function AdminPage() {
             <Input id="pkg" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="com.example.game" className="mt-1" />
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="genre">Gênero</Label>
+            <Input id="genre" value={genre} onChange={(e) => setGenre(e.target.value)} placeholder="Ação, RPG, Casual…" maxLength={40} className="mt-1" />
+          </div>
+          <div>
+            <Label htmlFor="age">Classificação etária</Label>
+            <select id="age" value={ageRating} onChange={(e) => setAgeRating(e.target.value as typeof ageRating)}
+              className="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-sm">
+              <option value="">—</option>
+              <option value="L">Livre</option>
+              <option value="10">10+</option>
+              <option value="12">12+</option>
+              <option value="14">14+</option>
+              <option value="16">16+</option>
+              <option value="18">18+</option>
+            </select>
+          </div>
+        </div>
         <div>
           <Label htmlFor="desc">Descrição</Label>
           <Textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={2000} className="mt-1" />
@@ -353,16 +358,13 @@ function AdminPage() {
         <Button type="submit" disabled={!!progress} className="w-full shadow-glow">Publicar jogo</Button>
       </form>
 
-      {/* Exportar */}
-      <section className="mt-8 rounded-2xl border border-border bg-card/50 p-6">
-        <h2 className="text-xl font-semibold flex items-center gap-2"><Download className="h-5 w-5" /> Exportar site</h2>
-        <p className="text-sm text-muted-foreground mt-2">
-          Gera um <code>.zip</code> com todo o site estático (HTML, CSS, JS, capas e <strong>todos os APKs</strong>) pronto para hospedar em qualquer lugar. Pode ser grande e demorado.
-        </p>
-        <Button onClick={handleExport} disabled={exportBusy} className="mt-4">
-          <Download className="h-4 w-4" /> {exportBusy ? "Gerando..." : "Baixar .zip do site"}
-        </Button>
-      </section>
+      {isOwner && (
+        <section className="mt-8 rounded-2xl border border-primary/30 bg-card/50 p-6">
+          <h2 className="text-xl font-semibold flex items-center gap-2"><Download className="h-5 w-5" /> Painel do owner</h2>
+          <p className="text-sm text-muted-foreground mt-2">Exportação ZIP completa foi movida para uma página dedicada do owner.</p>
+          <Button asChild className="mt-4"><Link to="/owner">Ir para painel do owner →</Link></Button>
+        </section>
+      )}
 
       {/* Gerenciar permissões — só owner */}
       {isOwner && (
@@ -463,6 +465,25 @@ function AdminPage() {
                 <div>
                   <Label>Package</Label>
                   <Input value={editPkg} onChange={(e) => setEditPkg(e.target.value)} className="mt-1" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Gênero</Label>
+                  <Input value={editGenre} onChange={(e) => setEditGenre(e.target.value)} maxLength={40} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Classificação</Label>
+                  <select value={editAge} onChange={(e) => setEditAge(e.target.value as typeof editAge)}
+                    className="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">—</option>
+                    <option value="L">Livre</option>
+                    <option value="10">10+</option>
+                    <option value="12">12+</option>
+                    <option value="14">14+</option>
+                    <option value="16">16+</option>
+                    <option value="18">18+</option>
+                  </select>
                 </div>
               </div>
               <div>

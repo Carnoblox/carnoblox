@@ -5,16 +5,27 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  getMyProfile, updateMyProfile, createAvatarUploadUrl, checkIsAdmin,
+  updateMyProfile, createAvatarUploadUrl, checkIsAdmin,
 } from "@/lib/games.functions";
+import {
+  getMyFullProfile, setMyHandle, setMyBirthInfo, requestAccountDeletion, confirmAccountDeletion,
+} from "@/lib/social.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import {
+  InputOTP, InputOTPGroup, InputOTPSlot,
+} from "@/components/ui/input-otp";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { Camera, LogOut, Shield, Save } from "lucide-react";
+import { Camera, Shield, Save, AtSign, Trash2, Cake } from "lucide-react";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -31,60 +42,58 @@ function ProfilePage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const profileFn = useServerFn(getMyProfile);
+  const profileFn = useServerFn(getMyFullProfile);
   const updateFn = useServerFn(updateMyProfile);
   const avatarUrlFn = useServerFn(createAvatarUploadUrl);
   const rolesFn = useServerFn(checkIsAdmin);
+  const handleFn = useServerFn(setMyHandle);
+  const birthFn = useServerFn(setMyBirthInfo);
+  const reqDelFn = useServerFn(requestAccountDeletion);
+  const confDelFn = useServerFn(confirmAccountDeletion);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/login" });
-  }, [user, loading, navigate]);
+  useEffect(() => { if (!loading && !user) navigate({ to: "/login" }); }, [user, loading, navigate]);
 
-  const profileQ = useQuery({
-    queryKey: ["myProfile", user?.id],
-    queryFn: () => profileFn(),
-    enabled: !!user,
-  });
-  const rolesQ = useQuery({
-    queryKey: ["roles", user?.id],
-    queryFn: () => rolesFn(),
-    enabled: !!user,
-  });
+  const profileQ = useQuery({ queryKey: ["myFullProfile", user?.id], queryFn: () => profileFn(), enabled: !!user });
+  const rolesQ = useQuery({ queryKey: ["roles", user?.id], queryFn: () => rolesFn(), enabled: !!user });
 
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
+  const [handle, setHandle] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [showBirthDate, setShowBirthDate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+
+  // delete account flow
+  const [delStep, setDelStep] = useState<"idle" | "sent">("idle");
+  const [delCode, setDelCode] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
 
   useEffect(() => {
     if (profileQ.data) {
       setName(profileQ.data.display_name ?? "");
       setBio(profileQ.data.bio ?? "");
+      setHandle(profileQ.data.handle ?? "");
+      setBirthDate(profileQ.data.birth_date ?? "");
+      setShowBirthDate(profileQ.data.show_birth_date ?? false);
     }
   }, [profileQ.data]);
 
   const handleAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Máximo 5MB");
-      return;
-    }
+    if (file.size > 5 * 1024 * 1024) { toast.error("Máximo 5MB"); return; }
     try {
-      setUploading(true);
       const signed = await avatarUrlFn({ data: { fileName: file.name } });
       const up = await supabase.storage.from("avatars").uploadToSignedUrl(
-        signed.path, signed.token, file, { contentType: file.type, upsert: true },
-      );
+        signed.path, signed.token, file, { contentType: file.type, upsert: true });
       if (up.error) throw up.error;
       await updateFn({ data: { avatarPath: signed.path } });
-      qc.invalidateQueries({ queryKey: ["myProfile"] });
+      qc.invalidateQueries({ queryKey: ["myFullProfile"] });
       toast.success("Avatar atualizado");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
     } finally {
-      setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
   };
@@ -93,7 +102,12 @@ function ProfilePage() {
     try {
       setSaving(true);
       await updateFn({ data: { displayName: name, bio } });
-      qc.invalidateQueries({ queryKey: ["myProfile"] });
+      // Save handle if new
+      if (!profileQ.data?.handle && handle) {
+        await handleFn({ data: { handle } });
+      }
+      await birthFn({ data: { birthDate: birthDate || null, showBirthDate } });
+      qc.invalidateQueries({ queryKey: ["myFullProfile"] });
       toast.success("Perfil salvo");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
@@ -102,18 +116,39 @@ function ProfilePage() {
     }
   };
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    qc.invalidateQueries();
-    navigate({ to: "/" });
+  const handleRequestDelete = async () => {
+    try {
+      setDelBusy(true);
+      await reqDelFn();
+      setDelStep("sent");
+      toast.success("Código enviado para seu email");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setDelBusy(false);
+    }
   };
 
-  if (loading || !user) {
-    return <div className="p-12 text-center text-muted-foreground">Carregando...</div>;
-  }
+  const handleConfirmDelete = async () => {
+    try {
+      setDelBusy(true);
+      await confDelFn({ data: { code: delCode } });
+      await supabase.auth.signOut();
+      qc.invalidateQueries();
+      toast.success("Conta excluída");
+      navigate({ to: "/" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setDelBusy(false);
+    }
+  };
+
+  if (loading || !user) return <div className="p-12 text-center text-muted-foreground">Carregando...</div>;
 
   const initials = (name || user.email || "?").slice(0, 2).toUpperCase();
   const roles = rolesQ.data?.roles ?? [];
+  const hasHandle = !!profileQ.data?.handle;
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
@@ -123,21 +158,11 @@ function ProfilePage() {
       </div>
 
       <div className="rounded-2xl border border-border bg-card-gradient p-6 shadow-card space-y-6">
-        {/* Avatar */}
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="relative group"
-            disabled={uploading}
-            aria-label="Trocar avatar"
-          >
+          <button onClick={() => fileRef.current?.click()} className="relative group" aria-label="Trocar avatar">
             <Avatar className="h-20 w-20 border-2 border-primary/40 shadow-glow">
-              {profileQ.data?.avatar_url && (
-                <AvatarImage src={profileQ.data.avatar_url} alt={name} />
-              )}
-              <AvatarFallback className="bg-primary/20 text-primary font-bold text-2xl">
-                {initials}
-              </AvatarFallback>
+              {profileQ.data?.avatar_url && <AvatarImage src={profileQ.data.avatar_url} alt={name} />}
+              <AvatarFallback className="bg-primary/20 text-primary font-bold text-2xl">{initials}</AvatarFallback>
             </Avatar>
             <span className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-full opacity-0 group-hover:opacity-100 transition">
               <Camera className="h-5 w-5 text-white" />
@@ -147,6 +172,12 @@ function ProfilePage() {
           <div className="flex-1 min-w-0">
             <p className="text-sm text-muted-foreground">Email</p>
             <p className="font-mono text-sm truncate">{user.email}</p>
+            {hasHandle && (
+              <Link to="/u/$handle" params={{ handle: profileQ.data!.handle! }}
+                className="text-xs text-primary hover:underline flex items-center gap-0.5 mt-1">
+                <AtSign className="h-3 w-3" />{profileQ.data!.handle}
+              </Link>
+            )}
             {roles.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {roles.map((r) => (
@@ -160,30 +191,82 @@ function ProfilePage() {
         </div>
 
         <div>
+          <Label htmlFor="handle" className="flex items-center gap-1"><AtSign className="h-3 w-3" /> @ único {hasHandle && <span className="text-xs text-muted-foreground">(definido permanentemente)</span>}</Label>
+          <Input id="handle" value={handle} onChange={(e) => setHandle(e.target.value.replace(/[^a-zA-Z0-9_.]/g, "").toLowerCase())}
+            disabled={hasHandle} maxLength={20} minLength={3} placeholder="seu_handle" className="mt-1" />
+          {!hasHandle && <p className="text-[11px] text-muted-foreground mt-1">3 a 20 caracteres: letras, números, _ e . — não poderá ser mudado.</p>}
+        </div>
+
+        <div>
           <Label htmlFor="name">Nome de exibição</Label>
-          <Input
-            id="name" value={name} onChange={(e) => setName(e.target.value)}
-            maxLength={80} className="mt-1"
-          />
+          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="mt-1" />
         </div>
 
         <div>
           <Label htmlFor="bio">Bio</Label>
-          <Textarea
-            id="bio" value={bio} onChange={(e) => setBio(e.target.value)}
-            rows={4} maxLength={500} placeholder="Fale algo sobre você (até 500 caracteres)"
-            className="mt-1"
-          />
+          <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={500} className="mt-1" />
+        </div>
+
+        <div className="grid grid-cols-[1fr_auto] gap-3 items-end">
+          <div>
+            <Label htmlFor="birth" className="flex items-center gap-1"><Cake className="h-3 w-3" /> Data de nascimento</Label>
+            <Input id="birth" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className="mt-1" />
+            <p className="text-[11px] text-muted-foreground mt-1">Necessária pra usar o chat. Usada para limitar contatos por idade.</p>
+          </div>
+          <label className="flex items-center gap-2 text-xs pb-2.5">
+            <Switch checked={showBirthDate} onCheckedChange={setShowBirthDate} /> Mostrar idade no perfil
+          </label>
         </div>
 
         <div className="flex gap-3 pt-2">
           <Button onClick={handleSave} disabled={saving} className="shadow-glow gap-2 flex-1">
             <Save className="h-4 w-4" /> {saving ? "Salvando..." : "Salvar alterações"}
           </Button>
-          <Button onClick={handleLogout} variant="outline" className="gap-2">
-            <LogOut className="h-4 w-4" /> Sair
-          </Button>
         </div>
+      </div>
+
+      {/* Danger zone */}
+      <div className="mt-8 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
+        <h2 className="font-semibold text-destructive flex items-center gap-2"><Trash2 className="h-4 w-4" /> Excluir conta</h2>
+        <p className="text-sm text-muted-foreground mt-1">Apaga seu perfil, mensagens, avaliações e roles. Envio de código por email para confirmar.</p>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" size="sm" className="mt-3">Excluir minha conta</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir conta</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta ação é permanente. Vamos enviar um código de 6 dígitos para <strong>{user.email}</strong> para confirmar.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {delStep === "idle" ? (
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <Button variant="destructive" onClick={handleRequestDelete} disabled={delBusy}>
+                  {delBusy ? "Enviando…" : "Enviar código"}
+                </Button>
+              </AlertDialogFooter>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm">Digite o código que enviamos:</p>
+                <div className="flex justify-center">
+                  <InputOTP maxLength={6} value={delCode} onChange={setDelCode}>
+                    <InputOTPGroup>
+                      {[0,1,2,3,4,5].map((i) => <InputOTPSlot key={i} index={i} />)}
+                    </InputOTPGroup>
+                  </InputOTP>
+                </div>
+                <AlertDialogFooter>
+                  <AlertDialogCancel onClick={() => { setDelStep("idle"); setDelCode(""); }}>Cancelar</AlertDialogCancel>
+                  <Button variant="destructive" disabled={delCode.length !== 6 || delBusy} onClick={handleConfirmDelete}>
+                    {delBusy ? "Excluindo…" : "Confirmar exclusão"}
+                  </Button>
+                </AlertDialogFooter>
+              </div>
+            )}
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

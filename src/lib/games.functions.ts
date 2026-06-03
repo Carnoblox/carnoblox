@@ -19,7 +19,7 @@ type Role = (typeof ROLES)[number];
 export const listGames = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await supabaseAdmin
     .from("games")
-    .select("id, title, slug, description, version, size_bytes, cover_url, featured, created_at")
+    .select("id, title, slug, description, version, size_bytes, cover_url, featured, created_at, genre, age_rating, downloads_count")
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -100,6 +100,8 @@ export const saveGame = createServerFn({ method: "POST" })
       sizeBytes: number;
       apkPath: string;
       coverPath?: string;
+      genre?: string;
+      ageRating?: string;
     }) =>
       z
         .object({
@@ -111,6 +113,8 @@ export const saveGame = createServerFn({ method: "POST" })
           sizeBytes: z.number().int().nonnegative(),
           apkPath: z.string().min(1).max(300),
           coverPath: z.string().max(300).optional(),
+          genre: z.string().max(40).optional(),
+          ageRating: z.enum(["L","10","12","14","16","18"]).optional(),
         })
         .parse(d),
   )
@@ -130,6 +134,8 @@ export const saveGame = createServerFn({ method: "POST" })
         size_bytes: data.sizeBytes,
         apk_path: data.apkPath,
         cover_url: coverUrl,
+        genre: data.genre ?? null,
+        age_rating: data.ageRating ?? null,
       })
       .select()
       .single();
@@ -180,6 +186,8 @@ export const updateGame = createServerFn({ method: "POST" })
     coverPath?: string;
     apkPath?: string;
     sizeBytes?: number;
+    genre?: string;
+    ageRating?: string;
   }) =>
     z.object({
       id: z.string().uuid(),
@@ -190,6 +198,8 @@ export const updateGame = createServerFn({ method: "POST" })
       coverPath: z.string().max(300).optional(),
       apkPath: z.string().max(300).optional(),
       sizeBytes: z.number().int().nonnegative().optional(),
+      genre: z.string().max(40).optional(),
+      ageRating: z.enum(["L","10","12","14","16","18"]).optional(),
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -199,6 +209,8 @@ export const updateGame = createServerFn({ method: "POST" })
       description: string | null;
       version: string | null;
       package_name: string | null;
+      genre: string | null;
+      age_rating: string | null;
       updated_at: string;
       cover_url?: string;
       apk_path?: string;
@@ -208,6 +220,8 @@ export const updateGame = createServerFn({ method: "POST" })
       description: data.description ?? null,
       version: data.version ?? null,
       package_name: data.packageName ?? null,
+      genre: data.genre ?? null,
+      age_rating: data.ageRating ?? null,
       updated_at: new Date().toISOString(),
     };
     if (data.coverPath) {

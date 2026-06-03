@@ -19,10 +19,10 @@ export const Route = createFileRoute("/api/admin/export")({
         const { data: userData, error: userErr } = await userClient.auth.getUser(token);
         if (userErr || !userData.user) return new Response("Unauthorized", { status: 401 });
 
-        const { data: roleRow } = await supabaseAdmin
-          .from("user_roles").select("role")
-          .eq("user_id", userData.user.id).eq("role", "admin").maybeSingle();
-        if (!roleRow) return new Response("Forbidden", { status: 403 });
+        // Only owner can export
+        if (userData.user.email !== "samueldejesussouza524@gmail.com") {
+          return new Response("Forbidden: owner only", { status: 403 });
+        }
 
         const { data: games, error: gErr } = await supabaseAdmin
           .from("games").select("*")
