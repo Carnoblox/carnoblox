@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Menu, User, Settings, Download, Info, LogIn, LogOut, Shield, Moon, Sun,
-  Trash2, Sparkles, ChevronRight, UserCircle2, Upload,
+  Trash2, Sparkles, ChevronRight, UserCircle2, Upload, MessageSquare, LifeBuoy, Crown,
 } from "lucide-react";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger,
