@@ -100,6 +100,8 @@ function AdminPage() {
   const [description, setDescription] = useState("");
   const [version, setVersion] = useState("");
   const [packageName, setPackageName] = useState("");
+  const [genre, setGenre] = useState("");
+  const [ageRating, setAgeRating] = useState<"" | "L" | "10" | "12" | "14" | "16" | "18">("");
   const [apkFile, setApkFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -110,6 +112,8 @@ function AdminPage() {
   const [editDesc, setEditDesc] = useState("");
   const [editVersion, setEditVersion] = useState("");
   const [editPkg, setEditPkg] = useState("");
+  const [editGenre, setEditGenre] = useState("");
+  const [editAge, setEditAge] = useState<"" | "L" | "10" | "12" | "14" | "16" | "18">("");
   const [editCover, setEditCover] = useState<File | null>(null);
   const [editApk, setEditApk] = useState<File | null>(null);
 
