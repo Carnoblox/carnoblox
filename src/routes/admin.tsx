@@ -353,16 +353,13 @@ function AdminPage() {
         <Button type="submit" disabled={!!progress} className="w-full shadow-glow">Publicar jogo</Button>
       </form>
 
-      {/* Exportar */}
-      <section className="mt-8 rounded-2xl border border-border bg-card/50 p-6">
-        <h2 className="text-xl font-semibold flex items-center gap-2"><Download className="h-5 w-5" /> Exportar site</h2>
-        <p className="text-sm text-muted-foreground mt-2">
-          Gera um <code>.zip</code> com todo o site estático (HTML, CSS, JS, capas e <strong>todos os APKs</strong>) pronto para hospedar em qualquer lugar. Pode ser grande e demorado.
-        </p>
-        <Button onClick={handleExport} disabled={exportBusy} className="mt-4">
-          <Download className="h-4 w-4" /> {exportBusy ? "Gerando..." : "Baixar .zip do site"}
-        </Button>
-      </section>
+      {isOwner && (
+        <section className="mt-8 rounded-2xl border border-primary/30 bg-card/50 p-6">
+          <h2 className="text-xl font-semibold flex items-center gap-2"><Download className="h-5 w-5" /> Painel do owner</h2>
+          <p className="text-sm text-muted-foreground mt-2">Exportação ZIP completa foi movida para uma página dedicada do owner.</p>
+          <Button asChild className="mt-4"><Link to="/owner">Ir para painel do owner →</Link></Button>
+        </section>
+      )}
 
       {/* Gerenciar permissões — só owner */}
       {isOwner && (
