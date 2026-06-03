@@ -165,11 +165,14 @@ function AdminPage() {
           sizeBytes: apkFile.size,
           apkPath: urls.apk.path,
           coverPath,
+          genre: genre || undefined,
+          ageRating: ageRating || undefined,
         },
       });
 
       toast.success("Jogo publicado!");
       setTitle(""); setDescription(""); setVersion(""); setPackageName("");
+      setGenre(""); setAgeRating("");
       setApkFile(null); setCoverFile(null);
       qc.invalidateQueries({ queryKey: ["games"] });
     } catch (err) {
