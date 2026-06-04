@@ -11,9 +11,8 @@ import {
   listGames,
   deleteGame,
   setFeatured,
-  listManagedUsers,
-  setUserRole,
 } from "@/lib/games.functions";
+import { listGenres } from "@/lib/currency.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,14 +26,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
 import { ChangelogEditor } from "@/components/changelog-section";
 import { toast } from "sonner";
-import { Trash2, Upload, Edit, Star, StarOff, Download, ShieldPlus, Users } from "lucide-react";
-
-type Role = "admin" | "moderator" | "uploader";
-const ALL_ROLES: Role[] = ["admin", "moderator", "uploader"];
+import { Trash2, Upload, Edit, Star, StarOff, Crown } from "lucide-react";
 
 const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
 
@@ -51,18 +45,26 @@ export const Route = createFileRoute("/admin")({
 });
 
 type GameRow = {
-  id: string;
-  title: string;
-  slug: string;
-  description: string | null;
-  version: string | null;
-  size_bytes: number | null;
-  cover_url: string | null;
-  featured: boolean;
-  genre: string | null;
-  age_rating: string | null;
-  downloads_count: number;
+  id: string; title: string; slug: string;
+  description: string | null; version: string | null;
+  size_bytes: number | null; cover_url: string | null;
+  featured: boolean; genre: string | null;
+  age_rating: string | null; downloads_count: number;
 };
+
+const AGE_OPTS = ["", "L", "10", "12", "14", "16", "18"] as const;
+
+function GenreSelect({ value, onChange, id }: { value: string; onChange: (v: string) => void; id?: string }) {
+  const listFn = useServerFn(listGenres);
+  const q = useQuery({ queryKey: ["genres"], queryFn: () => listFn() });
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
+      className="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-sm">
+      <option value="">—</option>
+      {q.data?.map((g) => <option key={g.id} value={g.name}>{g.name}</option>)}
+    </select>
+  );
+}
 
 function AdminPage() {
   const { user, loading } = useAuth();
@@ -74,8 +76,6 @@ function AdminPage() {
   const listFn = useServerFn(listGames);
   const deleteFn = useServerFn(deleteGame);
   const featuredFn = useServerFn(setFeatured);
-  const listUsersFn = useServerFn(listManagedUsers);
-  const setRoleFn = useServerFn(setUserRole);
   const qc = useQueryClient();
 
   useEffect(() => {
@@ -92,19 +92,13 @@ function AdminPage() {
 
   const gamesQ = useQuery({ queryKey: ["games"], queryFn: () => listFn() });
 
-  const usersQ = useQuery({
-    queryKey: ["managedUsers"],
-    queryFn: () => listUsersFn(),
-    enabled: !!user && isOwner,
-  });
-
   // upload form
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [version, setVersion] = useState("");
   const [packageName, setPackageName] = useState("");
   const [genre, setGenre] = useState("");
-  const [ageRating, setAgeRating] = useState<"" | "L" | "10" | "12" | "14" | "16" | "18">("");
+  const [ageRating, setAgeRating] = useState<typeof AGE_OPTS[number]>("");
   const [apkFile, setApkFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -116,12 +110,9 @@ function AdminPage() {
   const [editVersion, setEditVersion] = useState("");
   const [editPkg, setEditPkg] = useState("");
   const [editGenre, setEditGenre] = useState("");
-  const [editAge, setEditAge] = useState<"" | "L" | "10" | "12" | "14" | "16" | "18">("");
+  const [editAge, setEditAge] = useState<typeof AGE_OPTS[number]>("");
   const [editCover, setEditCover] = useState<File | null>(null);
   const [editApk, setEditApk] = useState<File | null>(null);
-
-  // admin mgmt
-  const [newAdminEmail, setNewAdminEmail] = useState("");
 
   const openEdit = (g: GameRow) => {
     setEditing(g);
@@ -262,36 +253,13 @@ function AdminPage() {
     }
   };
 
-  const handleToggleRole = async (email: string, role: Role, currentlyHas: boolean) => {
-    try {
-      await setRoleFn({ data: { email, role, action: currentlyHas ? "remove" : "add" } });
-      qc.invalidateQueries({ queryKey: ["managedUsers"] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro");
-    }
-  };
-
-  const handlePromote = async () => {
-    if (!newAdminEmail) return;
-    try {
-      await setRoleFn({ data: { email: newAdminEmail, role: "admin", action: "add" } });
-      toast.success("Promovido a admin");
-      setNewAdminEmail("");
-      qc.invalidateQueries({ queryKey: ["managedUsers"] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro");
-    }
-  };
-
-
-
   if (loading || adminQ.isLoading) {
     return <div className="p-12 text-center text-muted-foreground">Carregando...</div>;
   }
-  if (!adminQ.data?.isAdmin) {
+  if (!adminQ.data?.isAdmin && !adminQ.data?.isUploader) {
     return (
       <div className="p-12 text-center">
-        <p className="text-destructive">Acesso restrito. Apenas o admin.</p>
+        <p className="text-destructive">Acesso restrito.</p>
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground mt-4 inline-block">Voltar</Link>
       </div>
     );
@@ -304,7 +272,6 @@ function AdminPage() {
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Site</Link>
       </div>
 
-      {/* Upload */}
       <form onSubmit={handleUpload} className="rounded-2xl border border-border bg-card-gradient p-6 shadow-card space-y-4">
         <h2 className="text-xl font-semibold flex items-center gap-2"><Upload className="h-5 w-5" /> Novo jogo</h2>
         <div>
@@ -324,7 +291,8 @@ function AdminPage() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label htmlFor="genre">Gênero</Label>
-            <Input id="genre" value={genre} onChange={(e) => setGenre(e.target.value)} placeholder="Ação, RPG, Casual…" maxLength={40} className="mt-1" />
+            <GenreSelect id="genre" value={genre} onChange={setGenre} />
+            {isOwner && <Link to="/owner" className="text-[11px] text-primary hover:underline mt-1 inline-block">Gerenciar gêneros →</Link>}
           </div>
           <div>
             <Label htmlFor="age">Classificação etária</Label>
@@ -360,60 +328,12 @@ function AdminPage() {
 
       {isOwner && (
         <section className="mt-8 rounded-2xl border border-primary/30 bg-card/50 p-6">
-          <h2 className="text-xl font-semibold flex items-center gap-2"><Download className="h-5 w-5" /> Painel do owner</h2>
-          <p className="text-sm text-muted-foreground mt-2">Exportação ZIP completa foi movida para uma página dedicada do owner.</p>
+          <h2 className="text-xl font-semibold flex items-center gap-2"><Crown className="h-5 w-5 text-primary" /> Painel do owner</h2>
+          <p className="text-sm text-muted-foreground mt-2">Gêneros, permissões, Blocktals e exportação ZIP estão no painel dedicado.</p>
           <Button asChild className="mt-4"><Link to="/owner">Ir para painel do owner →</Link></Button>
         </section>
       )}
 
-      {/* Gerenciar permissões — só owner */}
-      {isOwner && (
-        <section className="mt-8 rounded-2xl border border-border bg-card/50 p-6">
-          <h2 className="text-xl font-semibold flex items-center gap-2"><Users className="h-5 w-5" /> Permissões</h2>
-          <p className="text-xs text-muted-foreground mt-1">Apenas você (owner) vê esta seção. Usuários precisam já estar cadastrados.</p>
-          <div className="flex gap-2 mt-4">
-            <Input type="email" placeholder="email@exemplo.com" value={newAdminEmail}
-              onChange={(e) => setNewAdminEmail(e.target.value)} />
-            <Button onClick={handlePromote} disabled={!newAdminEmail} className="gap-1">
-              <ShieldPlus className="h-4 w-4" /> Tornar admin
-            </Button>
-          </div>
-          <div className="mt-4 space-y-2">
-            {usersQ.data?.map((u) => (
-              <div key={u.user_id} className="rounded-lg border border-border bg-card/40 p-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm truncate">
-                    {u.email ?? u.user_id}
-                    {u.email === OWNER_EMAIL && <Badge variant="default" className="ml-2 text-[10px]">owner</Badge>}
-                  </span>
-                  <div className="flex gap-3">
-                    {ALL_ROLES.map((r) => {
-                      const has = u.roles.includes(r);
-                      const locked = u.email === OWNER_EMAIL && r === "admin";
-                      return (
-                        <label key={r} className={`flex items-center gap-1.5 text-xs ${locked ? "opacity-50" : "cursor-pointer"}`}>
-                          <Checkbox
-                            checked={has}
-                            disabled={locked || !u.email}
-                            onCheckedChange={() => u.email && handleToggleRole(u.email, r, has)}
-                          />
-                          {r}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ))}
-            {usersQ.data?.length === 0 && (
-              <p className="text-xs text-muted-foreground">Nenhum usuário com permissões atribuídas ainda.</p>
-            )}
-          </div>
-        </section>
-      )}
-
-
-      {/* Lista de jogos */}
       <section className="mt-10">
         <h2 className="text-xl font-semibold mb-4">Jogos publicados</h2>
         <div className="space-y-2">
@@ -443,7 +363,6 @@ function AdminPage() {
         </div>
       </section>
 
-      {/* Edit dialog */}
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Editar jogo</DialogTitle></DialogHeader>
@@ -470,7 +389,7 @@ function AdminPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Gênero</Label>
-                  <Input value={editGenre} onChange={(e) => setEditGenre(e.target.value)} maxLength={40} className="mt-1" />
+                  <GenreSelect value={editGenre} onChange={setEditGenre} />
                 </div>
                 <div>
                   <Label>Classificação</Label>
@@ -510,7 +429,6 @@ function AdminPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

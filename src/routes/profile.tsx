@@ -8,8 +8,10 @@ import {
   updateMyProfile, createAvatarUploadUrl, checkIsAdmin,
 } from "@/lib/games.functions";
 import {
-  getMyFullProfile, setMyHandle, setMyBirthInfo, requestAccountDeletion, confirmAccountDeletion,
+  getMyFullProfile, setMyBirthInfo, requestAccountDeletion, confirmAccountDeletion,
 } from "@/lib/social.functions";
+import { changeMyHandle, listMyBlocktalHistory, getMyBalance } from "@/lib/currency.functions";
+import { BlocktalIcon } from "@/components/blocktal-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,10 +48,14 @@ function ProfilePage() {
   const updateFn = useServerFn(updateMyProfile);
   const avatarUrlFn = useServerFn(createAvatarUploadUrl);
   const rolesFn = useServerFn(checkIsAdmin);
-  const handleFn = useServerFn(setMyHandle);
+  const handleFn = useServerFn(changeMyHandle);
   const birthFn = useServerFn(setMyBirthInfo);
   const reqDelFn = useServerFn(requestAccountDeletion);
   const confDelFn = useServerFn(confirmAccountDeletion);
+  const balFn = useServerFn(getMyBalance);
+  const histFn = useServerFn(listMyBlocktalHistory);
+  const balQ = useQuery({ queryKey: ["blocktals", user?.id], queryFn: () => balFn(), enabled: !!user });
+  const histQ = useQuery({ queryKey: ["blocktalHistory", user?.id], queryFn: () => histFn(), enabled: !!user });
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (!loading && !user) navigate({ to: "/login" }); }, [user, loading, navigate]);
@@ -102,12 +108,14 @@ function ProfilePage() {
     try {
       setSaving(true);
       await updateFn({ data: { displayName: name, bio } });
-      // Save handle if new
-      if (!profileQ.data?.handle && handle) {
-        await handleFn({ data: { handle } });
+      if (handle && handle !== profileQ.data?.handle) {
+        const r = await handleFn({ data: { handle } });
+        if (r.charged > 0) toast.success(`@ trocado por ${r.charged} Blocktals`);
       }
       await birthFn({ data: { birthDate: birthDate || null, showBirthDate } });
       qc.invalidateQueries({ queryKey: ["myFullProfile"] });
+      qc.invalidateQueries({ queryKey: ["blocktals"] });
+      qc.invalidateQueries({ queryKey: ["blocktalHistory"] });
       toast.success("Perfil salvo");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
@@ -191,10 +199,13 @@ function ProfilePage() {
         </div>
 
         <div>
-          <Label htmlFor="handle" className="flex items-center gap-1"><AtSign className="h-3 w-3" /> @ único {hasHandle && <span className="text-xs text-muted-foreground">(definido permanentemente)</span>}</Label>
+          <Label htmlFor="handle" className="flex items-center gap-1">
+            <AtSign className="h-3 w-3" /> @ único
+            {hasHandle && <span className="text-xs text-muted-foreground">(trocar custa 5 Blocktals)</span>}
+          </Label>
           <Input id="handle" value={handle} onChange={(e) => setHandle(e.target.value.replace(/[^a-zA-Z0-9_.]/g, "").toLowerCase())}
-            disabled={hasHandle} maxLength={20} minLength={3} placeholder="seu_handle" className="mt-1" />
-          {!hasHandle && <p className="text-[11px] text-muted-foreground mt-1">3 a 20 caracteres: letras, números, _ e . — não poderá ser mudado.</p>}
+            maxLength={20} minLength={3} placeholder="seu_handle" className="mt-1" />
+          <p className="text-[11px] text-muted-foreground mt-1">3 a 20 caracteres: letras, números, _ e . — {hasHandle ? "trocar custa 5 Blocktals." : "primeira escolha é gratuita."}</p>
         </div>
 
         <div>
@@ -224,6 +235,24 @@ function ProfilePage() {
           </Button>
         </div>
       </div>
+
+      {/* Blocktals */}
+      <div className="mt-8 rounded-2xl border border-primary/30 bg-card-gradient p-6">
+        <h2 className="font-semibold flex items-center gap-2"><BlocktalIcon className="h-5 w-5" /> Blocktals</h2>
+        <p className="text-sm text-muted-foreground mt-1">Seu saldo atual: <span className="font-bold text-foreground">{balQ.data?.blocktals ?? 0}</span></p>
+        <div className="mt-4 space-y-1.5 max-h-56 overflow-y-auto">
+          {histQ.data?.length === 0 && <p className="text-xs text-muted-foreground">Sem movimentações ainda.</p>}
+          {histQ.data?.map((t) => (
+            <div key={t.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-card/40 border border-border/40">
+              <span className="truncate flex-1">{t.reason}</span>
+              <span className={`font-bold tabular-nums ${t.amount > 0 ? "text-green-500" : "text-destructive"}`}>
+                {t.amount > 0 ? "+" : ""}{t.amount}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
 
       {/* Danger zone */}
       <div className="mt-8 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">

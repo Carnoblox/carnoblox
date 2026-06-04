@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Gamepad2, LogIn } from "lucide-react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppDrawer } from "@/components/app-drawer";
+import { BlocktalBadge } from "@/components/blocktal-badge";
 
 function NotFoundComponent() {
   return (
@@ -113,14 +114,18 @@ function Header() {
             Carnoblox Games
           </Link>
         </div>
-        {!user && (
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition text-sm"
-          >
-            <LogIn className="h-4 w-4" /> Entrar
-          </Link>
-        )}
+        <div className="flex items-center gap-2">
+          {user ? (
+            <BlocktalBadge />
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition text-sm"
+            >
+              <LogIn className="h-4 w-4" /> Entrar
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );
