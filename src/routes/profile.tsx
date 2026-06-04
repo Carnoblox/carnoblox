@@ -236,6 +236,24 @@ function ProfilePage() {
         </div>
       </div>
 
+      {/* Blocktals */}
+      <div className="mt-8 rounded-2xl border border-primary/30 bg-card-gradient p-6">
+        <h2 className="font-semibold flex items-center gap-2"><BlocktalIcon className="h-5 w-5" /> Blocktals</h2>
+        <p className="text-sm text-muted-foreground mt-1">Seu saldo atual: <span className="font-bold text-foreground">{balQ.data?.blocktals ?? 0}</span></p>
+        <div className="mt-4 space-y-1.5 max-h-56 overflow-y-auto">
+          {histQ.data?.length === 0 && <p className="text-xs text-muted-foreground">Sem movimentações ainda.</p>}
+          {histQ.data?.map((t) => (
+            <div key={t.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-card/40 border border-border/40">
+              <span className="truncate flex-1">{t.reason}</span>
+              <span className={`font-bold tabular-nums ${t.amount > 0 ? "text-green-500" : "text-destructive"}`}>
+                {t.amount > 0 ? "+" : ""}{t.amount}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+
       {/* Danger zone */}
       <div className="mt-8 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
         <h2 className="font-semibold text-destructive flex items-center gap-2"><Trash2 className="h-4 w-4" /> Excluir conta</h2>
