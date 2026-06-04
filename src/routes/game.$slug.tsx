@@ -11,8 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Gamepad2, History, Star, MessageSquare } from "lucide-react";
-import { ChangelogTimeline } from "@/components/changelog-section";
+import { ArrowLeft, Download, Gamepad2, Star, MessageSquare } from "lucide-react";
 
 const gameOpts = (slug: string) =>
   queryOptions({ queryKey: ["game", slug], queryFn: () => getGame({ data: { slug } }) });
@@ -144,13 +143,6 @@ function GamePage() {
           <p className="mt-3 text-xs text-muted-foreground">Após baixar, habilite "instalar de fontes desconhecidas" no Android.</p>
         </div>
       </div>
-
-      <section className="mt-12">
-        <h2 className="text-xl font-semibold flex items-center gap-2 mb-5">
-          <History className="h-5 w-5 text-primary" /> Histórico de versões
-        </h2>
-        <ChangelogTimeline gameId={game.id} />
-      </section>
 
       <section className="mt-12">
         <h2 className="text-xl font-semibold flex items-center gap-2 mb-5">

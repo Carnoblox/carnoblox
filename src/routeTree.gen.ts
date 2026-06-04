@@ -19,6 +19,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as GameSlugRouteImport } from './routes/game.$slug'
+import { Route as ChatAdminRouteImport } from './routes/chat.admin'
 import { Route as ApiAdminExportRouteImport } from './routes/api/admin/export'
 
 const SupportRoute = SupportRouteImport.update({
@@ -71,6 +72,11 @@ const GameSlugRoute = GameSlugRouteImport.update({
   path: '/game/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatAdminRoute = ChatAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ApiAdminExportRoute = ApiAdminExportRouteImport.update({
   id: '/api/admin/export',
   path: '/api/admin/export',
@@ -80,12 +86,13 @@ const ApiAdminExportRoute = ApiAdminExportRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/chat': typeof ChatRoute
+  '/chat': typeof ChatRouteWithChildren
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
+  '/chat/admin': typeof ChatAdminRoute
   '/game/$slug': typeof GameSlugRoute
   '/u/$handle': typeof UHandleRoute
   '/api/admin/export': typeof ApiAdminExportRoute
@@ -93,12 +100,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/chat': typeof ChatRoute
+  '/chat': typeof ChatRouteWithChildren
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
+  '/chat/admin': typeof ChatAdminRoute
   '/game/$slug': typeof GameSlugRoute
   '/u/$handle': typeof UHandleRoute
   '/api/admin/export': typeof ApiAdminExportRoute
@@ -107,12 +115,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/chat': typeof ChatRoute
+  '/chat': typeof ChatRouteWithChildren
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
+  '/chat/admin': typeof ChatAdminRoute
   '/game/$slug': typeof GameSlugRoute
   '/u/$handle': typeof UHandleRoute
   '/api/admin/export': typeof ApiAdminExportRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/support'
+    | '/chat/admin'
     | '/game/$slug'
     | '/u/$handle'
     | '/api/admin/export'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/support'
+    | '/chat/admin'
     | '/game/$slug'
     | '/u/$handle'
     | '/api/admin/export'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/support'
+    | '/chat/admin'
     | '/game/$slug'
     | '/u/$handle'
     | '/api/admin/export'
@@ -162,7 +174,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  ChatRoute: typeof ChatRoute
+  ChatRoute: typeof ChatRouteWithChildren
   LoginRoute: typeof LoginRoute
   OwnerRoute: typeof OwnerRoute
   ProfileRoute: typeof ProfileRoute
@@ -245,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chat/admin': {
+      id: '/chat/admin'
+      path: '/admin'
+      fullPath: '/chat/admin'
+      preLoaderRoute: typeof ChatAdminRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/api/admin/export': {
       id: '/api/admin/export'
       path: '/api/admin/export'
@@ -255,10 +274,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ChatRouteChildren {
+  ChatAdminRoute: typeof ChatAdminRoute
+}
+
+const ChatRouteChildren: ChatRouteChildren = {
+  ChatAdminRoute: ChatAdminRoute,
+}
+
+const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  ChatRoute: ChatRoute,
+  ChatRoute: ChatRouteWithChildren,
   LoginRoute: LoginRoute,
   OwnerRoute: OwnerRoute,
   ProfileRoute: ProfileRoute,
@@ -271,3 +300,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
