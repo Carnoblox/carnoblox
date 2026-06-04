@@ -371,3 +371,20 @@ export function AppDrawer() {
     </Sheet>
   );
 }
+
+function BlocktalsCard({ userId }: { userId: string }) {
+  const balFn = _useServerFnAlias(getMyBalance);
+  const q = useQuery({ queryKey: ["blocktals", userId], queryFn: () => balFn() });
+  return (
+    <div className="mx-4 mt-3 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/10 to-card p-3 flex items-center gap-3">
+      <BlocktalIcon className="h-9 w-9" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Seu saldo</p>
+        <p className="text-lg font-bold leading-none">{q.data?.blocktals ?? 0} <span className="text-xs font-medium text-muted-foreground">Blocktals</span></p>
+      </div>
+      <BuyDialog>
+        <Button size="sm" className="gap-1 shadow-glow"><Sparkles className="h-3.5 w-3.5" /> Obter</Button>
+      </BuyDialog>
+    </div>
+  );
+}
