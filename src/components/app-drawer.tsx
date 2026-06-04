@@ -6,6 +6,10 @@ import {
   Menu, User, Settings, Download, Info, LogIn, LogOut, Shield, Moon, Sun,
   Trash2, Sparkles, ChevronRight, UserCircle2, Upload, MessageSquare, LifeBuoy, Crown,
 } from "lucide-react";
+import { BlocktalIcon } from "@/components/blocktal-icon";
+import { BuyDialog } from "@/components/blocktal-badge";
+import { useServerFn as _useServerFnAlias } from "@tanstack/react-start";
+import { getMyBalance } from "@/lib/currency.functions";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger,
 } from "@/components/ui/sheet";
@@ -169,16 +173,24 @@ export function AppDrawer() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto">
+          {user && <BlocktalsCard userId={user.id} />}
+
           {user && (
             <nav className="px-2 pt-2 grid grid-cols-2 gap-1">
               <Link to="/chat" onClick={() => setOpen(false)}
                 className="flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-secondary text-sm">
-                <MessageSquare className="h-4 w-4 text-primary" /> Chat
+                <MessageSquare className="h-4 w-4 text-primary" /> Mensagens
               </Link>
               <Link to="/support" onClick={() => setOpen(false)}
                 className="flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-secondary text-sm">
                 <LifeBuoy className="h-4 w-4 text-primary" /> Suporte
               </Link>
+              {(adminQ.data?.isAdmin || adminQ.data?.isModerator) && (
+                <Link to="/chat/admin" onClick={() => setOpen(false)}
+                  className="col-span-2 flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-secondary text-sm border border-primary/20">
+                  <Shield className="h-4 w-4 text-primary" /> Sala dos Admins
+                </Link>
+              )}
             </nav>
           )}
           {!user && (
