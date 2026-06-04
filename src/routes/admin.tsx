@@ -11,9 +11,8 @@ import {
   listGames,
   deleteGame,
   setFeatured,
-  listManagedUsers,
-  setUserRole,
 } from "@/lib/games.functions";
+import { listGenres } from "@/lib/currency.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,11 +26,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
 import { ChangelogEditor } from "@/components/changelog-section";
 import { toast } from "sonner";
-import { Trash2, Upload, Edit, Star, StarOff, Download, ShieldPlus, Users } from "lucide-react";
+import { Trash2, Upload, Edit, Star, StarOff, Crown } from "lucide-react";
 
 type Role = "admin" | "moderator" | "uploader";
 const ALL_ROLES: Role[] = ["admin", "moderator", "uploader"];
