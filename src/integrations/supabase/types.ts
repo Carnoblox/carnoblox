@@ -38,6 +38,30 @@ export type Database = {
         }
         Relationships: []
       }
+      blocktal_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       conversation_members: {
         Row: {
           conversation_id: string
@@ -196,6 +220,27 @@ export type Database = {
         }
         Relationships: []
       }
+      genres: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string
@@ -225,6 +270,7 @@ export type Database = {
           avatar_url: string | null
           bio: string | null
           birth_date: string | null
+          blocktals: number
           created_at: string
           display_name: string | null
           handle: string | null
@@ -236,6 +282,7 @@ export type Database = {
           avatar_url?: string | null
           bio?: string | null
           birth_date?: string | null
+          blocktals?: number
           created_at?: string
           display_name?: string | null
           handle?: string | null
@@ -247,6 +294,7 @@ export type Database = {
           avatar_url?: string | null
           bio?: string | null
           birth_date?: string | null
+          blocktals?: number
           created_at?: string
           display_name?: string | null
           handle?: string | null
