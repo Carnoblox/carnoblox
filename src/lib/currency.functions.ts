@@ -51,7 +51,7 @@ export const purchaseBlocktals = createServerFn({ method: "POST" })
     z.object({ packageId: z.enum(["starter","basic","plus","mega"]) }).parse(d))
   .handler(async ({ data, context }) => {
     // Disabled until a verified payment provider webhook credits balances.
-    if (data || context) throw new Error("Compras ainda não estão disponíveis.");
+    if (Date.now() > 0) throw new Error("Compras ainda não estão disponíveis.");
     const pkg = PACKAGES.find((p) => p.id === data.packageId)!;
     await ensureProfile(context.userId);
     const { data: prof } = await supabaseAdmin
