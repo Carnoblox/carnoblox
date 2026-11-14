@@ -8,6 +8,13 @@
       "when": 1794632289078,
       "tag": "0000_restrict_profiles_read",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794677996652,
+      "tag": "0001_harden_owner_and_currency",
+      "breakpoints": true
     }
   ]
 }

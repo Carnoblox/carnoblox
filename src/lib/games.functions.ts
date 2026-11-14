@@ -13,6 +13,7 @@ const slugify = (s: string) =>
     .slice(0, 60);
 
 const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
+const OWNER_USER_ID = "eb06a9af-0928-4fab-914c-6d922ed6b986";
 const ROLES = ["admin", "moderator", "uploader"] as const;
 type Role = (typeof ROLES)[number];
 
@@ -359,7 +360,7 @@ export const createAvatarUploadUrl = createServerFn({ method: "POST" })
 /* ----------------------------- Role management ----------------------------- */
 
 async function assertOwner(context: { userId: string; claims: { email?: string } }) {
-  if (context.claims?.email !== OWNER_EMAIL) {
+  if (context.userId !== OWNER_USER_ID) {
     throw new Error("Forbidden: somente o owner pode gerenciar permissões");
   }
 }

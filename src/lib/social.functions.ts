@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { createHash, randomInt } from "crypto";
 
 const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
+const OWNER_USER_ID = "eb06a9af-0928-4fab-914c-6d922ed6b986";
 const ADMIN_ROOM_ID = "00000000-0000-0000-0000-000000000001";
 
 /* ============ PROFILE: handle + birth date ============ */
@@ -232,7 +233,7 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const email = (context.claims.email as string) ?? null;
     if (!email) throw new Error("Email não disponível");
-    if (email === OWNER_EMAIL) throw new Error("A conta do owner não pode ser excluída.");
+    if (context.userId === OWNER_USER_ID) throw new Error("A conta do owner não pode ser excluída.");
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const codeHash = createHash("sha256").update(code).digest("hex");
@@ -473,5 +474,5 @@ async function assertCanAccessConversation(userId: string, convId: string) {
 export const checkIsOwner = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    return { isOwner: (context.claims.email as string | undefined) === OWNER_EMAIL };
+    return { isOwner: context.userId === OWNER_USER_ID };
   });
