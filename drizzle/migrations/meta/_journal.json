@@ -15,6 +15,13 @@
       "when": 1794677996652,
       "tag": "0001_harden_owner_and_currency",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796229609635,
+      "tag": "0002_add_apps_and_store_categories",
+      "breakpoints": true
     }
   ]
 }

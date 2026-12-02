@@ -1,11 +1,18 @@
-# Carnoblox Games
+# Carnoblox Store
 
-> Catálogo de jogos em APK para Android com download direto.
+> Loja de apps e jogos em APK para Android, com downloads e atualizações sem desinstalar a versão anterior. Livros não fazem parte do catálogo.
 
 ## Pages
 
-- [Início](/): Biblioteca de jogos com busca por título e filtro por gênero.
+- [Início](/): Apps e jogos com busca, categoria, classificação etária e ordenação por downloads.
+- [Apps](/apps): Catálogo de aplicativos Android por categoria.
+- [Jogos](/games): Catálogo de jogos Android por gênero.
+- [Meus apps](/library): Versões baixadas, atualizações disponíveis e escolha entre atualização manual ou automática.
 - [Perfil](/profile): @ único, data de nascimento, avatar e bio.
 - [Chat](/chat): Sala dos admins e DMs (limite de 3 anos de diferença de idade).
 - [Suporte](/support): Reporte bugs ou peça ajuda.
 - [u/&lt;handle&gt;](/u/seu_handle): Perfil público.
+
+## Atualizações e instalação
+
+O modo automático inicia o download das novas versões ao abrir a loja; o modo manual deixa a escolha para o usuário. O Android ainda pode pedir confirmação para baixar e instalar. Para atualizar preservando dados, o APK deve ter o mesmo package name e assinatura, e o usuário não deve desinstalar a versão atual.

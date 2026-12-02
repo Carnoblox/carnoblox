@@ -183,6 +183,7 @@ export type Database = {
           featured: boolean
           genre: string | null
           id: string
+          item_type: string
           package_name: string | null
           size_bytes: number | null
           slug: string
@@ -201,6 +202,7 @@ export type Database = {
           featured?: boolean
           genre?: string | null
           id?: string
+          item_type?: string
           package_name?: string | null
           size_bytes?: number | null
           slug: string
@@ -218,6 +220,7 @@ export type Database = {
           featured?: boolean
           genre?: string | null
           id?: string
+          item_type?: string
           package_name?: string | null
           size_bytes?: number | null
           slug?: string
@@ -231,6 +234,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          item_type: string
           name: string
           slug: string
         }
@@ -238,12 +242,14 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          item_type?: string
           name: string
           slug: string
         }
         Update: {
           created_at?: string
           id?: string
+          item_type?: string
           name?: string
           slug?: string
         }

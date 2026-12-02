@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Menu, User, Settings, Download, Info, LogIn, LogOut, Shield, Moon, Sun,
   Trash2, Sparkles, ChevronRight, UserCircle2, Upload, MessageSquare, LifeBuoy, Crown,
+  Library, RefreshCw,
 } from "lucide-react";
 import { BlocktalIcon } from "@/components/blocktal-icon";
 import { BuyDialog } from "@/components/blocktal-badge";
@@ -30,8 +31,9 @@ import { useTheme } from "@/components/theme-provider";
 import { supabase } from "@/integrations/supabase/client";
 import { checkIsAdmin, getMyProfile } from "@/lib/games.functions";
 import { getDownloads, clearDownloads, type DownloadEntry } from "@/lib/downloads";
+import { getUpdatePreference, setUpdatePreference, UPDATE_PREFERENCE_EVENT, type UpdatePreference } from "@/lib/updates";
 
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "2.0.0";
 
 export function AppDrawer() {
   const { user } = useAuth();
@@ -42,6 +44,7 @@ export function AppDrawer() {
   const [downloads, setDownloads] = useState<DownloadEntry[]>([]);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [updatePreference, setUpdatePreferenceState] = useState<UpdatePreference>("manual");
 
   const checkFn = useServerFn(checkIsAdmin);
   const profileFn = useServerFn(getMyProfile);
@@ -60,9 +63,16 @@ export function AppDrawer() {
   useEffect(() => {
     if (open) {
       setDownloads(getDownloads());
+      setUpdatePreferenceState(getUpdatePreference());
       setConfirmClear(false);
     }
   }, [open]);
+
+  useEffect(() => {
+    const refresh = () => setUpdatePreferenceState(getUpdatePreference());
+    window.addEventListener(UPDATE_PREFERENCE_EVENT, refresh);
+    return () => window.removeEventListener(UPDATE_PREFERENCE_EVENT, refresh);
+  }, []);
 
   const canUpload = !!adminQ.data && (adminQ.data.isAdmin || adminQ.data.isUploader);
 
@@ -216,10 +226,16 @@ export function AppDrawer() {
                 className="w-full justify-start gap-2 border-primary/30 hover:bg-primary/10"
                 onClick={() => setOpen(false)}
               >
-                <Link to="/admin"><Upload className="h-4 w-4 text-primary" /> Publicar novo jogo</Link>
+                <Link to="/admin"><Upload className="h-4 w-4 text-primary" /> Publicar app ou jogo</Link>
               </Button>
             </div>
           )}
+
+          <div className="px-4 pt-3">
+            <Button asChild variant="outline" className="w-full justify-start gap-2" onClick={() => setOpen(false)}>
+              <Link to="/library"><Library className="h-4 w-4 text-primary" /> Meus apps e atualizações</Link>
+            </Button>
+          </div>
 
           <Accordion type="multiple" defaultValue={["downloads", "settings"]} className="px-2 py-2">
             {/* Downloads */}
@@ -248,7 +264,7 @@ export function AppDrawer() {
                             onClick={() => setOpen(false)}
                             className="flex items-center justify-between gap-2 px-2 py-2 rounded-md text-sm hover:bg-secondary group"
                           >
-                            <span className="truncate">{d.title}</span>
+                            <span className="min-w-0 flex-1"><span className="block truncate">{d.title}</span>{d.version && <span className="block text-[10px] text-muted-foreground">v{d.version}</span>}</span>
                             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition" />
                           </Link>
                         </li>
@@ -306,6 +322,21 @@ export function AppDrawer() {
                     aria-label="Alternar tema"
                   />
                 </div>
+                <div className="mt-1 flex items-center justify-between gap-3 px-3 py-2.5 rounded-md bg-card/40 border border-border">
+                  <span>
+                    <span className="flex items-center gap-2 text-sm"><RefreshCw className="h-4 w-4 text-primary" /> Atualização automática</span>
+                    <span className="mt-1 block text-[10px] text-muted-foreground">Baixa novas versões ao abrir a loja</span>
+                  </span>
+                  <Switch
+                    checked={updatePreference === "automatic"}
+                    onCheckedChange={(checked) => {
+                      const value = checked ? "automatic" : "manual";
+                      setUpdatePreference(value);
+                      setUpdatePreferenceState(value);
+                    }}
+                    aria-label="Atualização automática"
+                  />
+                </div>
                 {user && (
                   <Link
                     to="/profile"
@@ -330,7 +361,7 @@ export function AppDrawer() {
               </AccordionTrigger>
               <AccordionContent className="px-3 pb-2 space-y-2 text-sm text-muted-foreground">
                 <p className="leading-relaxed">
-                  <span className="text-foreground font-medium">Carnoblox Games</span> é um catálogo de jogos em APK para Android.
+                  <span className="text-foreground font-medium">Carnoblox Store</span> é uma loja de apps e jogos em APK para Android.
                 </p>
                 <p className="text-xs">
                   Dúvidas?{" "}
@@ -340,7 +371,7 @@ export function AppDrawer() {
                 </p>
                 <p className="text-xs flex items-center gap-1 pt-2 border-t border-border/60">
                   <Sparkles className="h-3 w-3 text-primary" />
-                  Após baixar um APK, habilite "instalar de fontes desconhecidas" no Android.
+                  Abra o APK baixado para continuar no instalador do Android. Atualize sem desinstalar a versão atual.
                 </p>
               </AccordionContent>
             </AccordionItem>
@@ -349,7 +380,7 @@ export function AppDrawer() {
 
         {/* Footer */}
         <div className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground flex items-center justify-between">
-          <span>Carnoblox Games <span className="text-foreground/70">v{APP_VERSION}</span></span>
+          <span>Carnoblox Store <span className="text-foreground/70">v{APP_VERSION}</span></span>
           <span>Midnight Gamer</span>
         </div>
       </SheetContent>

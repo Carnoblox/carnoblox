@@ -142,20 +142,21 @@ export const changeMyHandle = createServerFn({ method: "POST" })
 /* ====================== GENRES (owner manages) ====================== */
 
 export const listGenres = createServerFn({ method: "GET" }).handler(async () => {
-  const { data } = await supabaseAdmin
-    .from("genres").select("id, name, slug").order("name", { ascending: true });
+  const { data, error } = await supabaseAdmin
+    .from("genres").select("id, name, slug, item_type").order("name", { ascending: true });
+  if (error) throw new Error(error.message);
   return data ?? [];
 });
 
 export const createGenre = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { name: string }) =>
-    z.object({ name: z.string().min(1).max(40) }).parse(d))
+  .inputValidator((d: { name: string; itemType: "app" | "game" }) =>
+    z.object({ name: z.string().min(1).max(40), itemType: z.enum(["app", "game"]) }).parse(d))
   .handler(async ({ data, context }) => {
     if (context.userId !== OWNER_USER_ID) throw new Error("Forbidden");
-    const slug = data.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 60);
-    const { error } = await supabaseAdmin.from("genres").insert({ name: data.name, slug });
+    const slug = `${data.itemType}-${data.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 55)}`;
+    const { error } = await supabaseAdmin.from("genres").insert({ name: data.name, slug, item_type: data.itemType });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

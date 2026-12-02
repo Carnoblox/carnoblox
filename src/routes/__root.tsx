@@ -13,10 +13,11 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { useAuth } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
-import { Gamepad2, LogIn } from "lucide-react";
+import { LogIn, Store } from "lucide-react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppDrawer } from "@/components/app-drawer";
 import { BlocktalBadge } from "@/components/blocktal-badge";
+import { UpdateManager } from "@/components/update-manager";
 
 function NotFoundComponent() {
   return (
@@ -59,16 +60,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Carnoblox Games — Catálogo de jogos em APK" },
-      { name: "description", content: "Carnoblox Games é um catálogo de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
-      { property: "og:site_name", content: "Carnoblox Games" },
+      { title: "Carnoblox Store — Apps e jogos em APK" },
+      { name: "description", content: "Carnoblox Store é uma loja de apps e jogos Android com downloads e atualizações sem desinstalar a versão anterior." },
+      { property: "og:site_name", content: "Carnoblox Store" },
       { property: "og:type", content: "website" },
-      { property: "og:title", content: "Carnoblox Games — Catálogo de jogos em APK" },
-      { name: "twitter:title", content: "Carnoblox Games — Catálogo de jogos em APK" },
-      { property: "og:description", content: "Carnoblox Games é um catálogo de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
-      { name: "twitter:description", content: "Carnoblox Games é um catálogo de jogos em APK para Android, com download direto, sem links externos nem redirecionamentos." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fa9baea9-9cd4-43c5-91c3-5d93642dc8aa" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fa9baea9-9cd4-43c5-91c3-5d93642dc8aa" },
+      { property: "og:title", content: "Carnoblox Store — Apps e jogos em APK" },
+      { name: "twitter:title", content: "Carnoblox Store — Apps e jogos em APK" },
+      { property: "og:description", content: "Apps e jogos Android com downloads e atualizações sem desinstalar a versão anterior." },
+      { name: "twitter:description", content: "Apps e jogos Android com downloads e atualizações sem desinstalar a versão anterior." },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
@@ -78,8 +77,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "Carnoblox Games",
-          description: "Catálogo de jogos em APK para Android.",
+          name: "Carnoblox Store",
+          description: "Loja de apps e jogos em APK para Android.",
         }),
       },
     ],
@@ -104,28 +103,38 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function Header() {
   const { user } = useAuth();
+  const navItems = [
+    { to: "/", label: "Início" },
+    { to: "/apps", label: "Apps" },
+    { to: "/games", label: "Jogos" },
+    { to: "/library", label: "Meus apps" },
+  ] as const;
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-lg">
-      <div className="mx-auto max-w-6xl px-6 h-14 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-lg">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 flex items-center justify-between gap-2 min-h-14 flex-wrap py-2">
         <div className="flex items-center gap-2">
           <AppDrawer />
           <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <Gamepad2 className="h-5 w-5 text-primary" />
-            Carnoblox Games
+            <Store className="h-5 w-5 text-primary" />
+            <span>Carnoblox <span className="text-primary">Store</span></span>
           </Link>
         </div>
         <div className="flex items-center gap-2">
           {user ? (
             <BlocktalBadge />
           ) : (
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition text-sm"
-            >
+            <Link to="/login" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-secondary transition text-sm">
               <LogIn className="h-4 w-4" /> Entrar
             </Link>
           )}
         </div>
+        <nav className="order-3 grid w-full grid-cols-4 gap-1 rounded-lg bg-card/40 p-1" aria-label="Seções da loja">
+          {navItems.map((item) => (
+            <Link key={item.to} to={item.to} activeOptions={{ exact: item.to === "/" }} activeProps={{ className: "bg-primary text-primary-foreground" }} className="rounded-md px-2 py-1.5 text-center text-xs sm:text-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground">
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </header>
   );
@@ -137,6 +146,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <Header />
+        <UpdateManager />
         <Outlet />
         <Toaster theme="dark" />
       </ThemeProvider>

@@ -14,13 +14,17 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as GamesRouteImport } from './routes/games'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as AppsRouteImport } from './routes/apps'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as GameSlugRouteImport } from './routes/game.$slug'
 import { Route as ChatAdminRouteImport } from './routes/chat.admin'
 import { Route as ApiAdminExportRouteImport } from './routes/api/admin/export'
+import { Route as ApiPublicApkSlugRouteImport } from './routes/api/public/apk/$slug'
 
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
@@ -47,9 +51,24 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesRoute = GamesRouteImport.update({
+  id: '/games',
+  path: '/games',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsRoute = AppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -82,11 +101,19 @@ const ApiAdminExportRoute = ApiAdminExportRouteImport.update({
   path: '/api/admin/export',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicApkSlugRoute = ApiPublicApkSlugRouteImport.update({
+  id: '/api/public/apk/$slug',
+  path: '/api/public/apk/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/apps': typeof AppsRoute
   '/chat': typeof ChatRouteWithChildren
+  '/games': typeof GamesRoute
+  '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRoute
   '/profile': typeof ProfileRoute
@@ -96,11 +123,15 @@ export interface FileRoutesByFullPath {
   '/game/$slug': typeof GameSlugRoute
   '/u/$handle': typeof UHandleRoute
   '/api/admin/export': typeof ApiAdminExportRoute
+  '/api/public/apk/$slug': typeof ApiPublicApkSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/apps': typeof AppsRoute
   '/chat': typeof ChatRouteWithChildren
+  '/games': typeof GamesRoute
+  '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRoute
   '/profile': typeof ProfileRoute
@@ -110,12 +141,16 @@ export interface FileRoutesByTo {
   '/game/$slug': typeof GameSlugRoute
   '/u/$handle': typeof UHandleRoute
   '/api/admin/export': typeof ApiAdminExportRoute
+  '/api/public/apk/$slug': typeof ApiPublicApkSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/apps': typeof AppsRoute
   '/chat': typeof ChatRouteWithChildren
+  '/games': typeof GamesRoute
+  '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRoute
   '/profile': typeof ProfileRoute
@@ -125,13 +160,17 @@ export interface FileRoutesById {
   '/game/$slug': typeof GameSlugRoute
   '/u/$handle': typeof UHandleRoute
   '/api/admin/export': typeof ApiAdminExportRoute
+  '/api/public/apk/$slug': typeof ApiPublicApkSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/admin'
+    | '/apps'
     | '/chat'
+    | '/games'
+    | '/library'
     | '/login'
     | '/owner'
     | '/profile'
@@ -141,11 +180,15 @@ export interface FileRouteTypes {
     | '/game/$slug'
     | '/u/$handle'
     | '/api/admin/export'
+    | '/api/public/apk/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
+    | '/apps'
     | '/chat'
+    | '/games'
+    | '/library'
     | '/login'
     | '/owner'
     | '/profile'
@@ -155,11 +198,15 @@ export interface FileRouteTypes {
     | '/game/$slug'
     | '/u/$handle'
     | '/api/admin/export'
+    | '/api/public/apk/$slug'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/apps'
     | '/chat'
+    | '/games'
+    | '/library'
     | '/login'
     | '/owner'
     | '/profile'
@@ -169,12 +216,16 @@ export interface FileRouteTypes {
     | '/game/$slug'
     | '/u/$handle'
     | '/api/admin/export'
+    | '/api/public/apk/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AppsRoute: typeof AppsRoute
   ChatRoute: typeof ChatRouteWithChildren
+  GamesRoute: typeof GamesRoute
+  LibraryRoute: typeof LibraryRoute
   LoginRoute: typeof LoginRoute
   OwnerRoute: typeof OwnerRoute
   ProfileRoute: typeof ProfileRoute
@@ -183,6 +234,7 @@ export interface RootRouteChildren {
   GameSlugRoute: typeof GameSlugRoute
   UHandleRoute: typeof UHandleRoute
   ApiAdminExportRoute: typeof ApiAdminExportRoute
+  ApiPublicApkSlugRoute: typeof ApiPublicApkSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -222,11 +274,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games': {
+      id: '/games'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof GamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chat': {
       id: '/chat'
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps': {
+      id: '/apps'
+      path: '/apps'
+      fullPath: '/apps'
+      preLoaderRoute: typeof AppsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -271,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminExportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/apk/$slug': {
+      id: '/api/public/apk/$slug'
+      path: '/api/public/apk/$slug'
+      fullPath: '/api/public/apk/$slug'
+      preLoaderRoute: typeof ApiPublicApkSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -287,7 +367,10 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AppsRoute: AppsRoute,
   ChatRoute: ChatRouteWithChildren,
+  GamesRoute: GamesRoute,
+  LibraryRoute: LibraryRoute,
   LoginRoute: LoginRoute,
   OwnerRoute: OwnerRoute,
   ProfileRoute: ProfileRoute,
@@ -296,6 +379,7 @@ const rootRouteChildren: RootRouteChildren = {
   GameSlugRoute: GameSlugRoute,
   UHandleRoute: UHandleRoute,
   ApiAdminExportRoute: ApiAdminExportRoute,
+  ApiPublicApkSlugRoute: ApiPublicApkSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

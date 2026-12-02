@@ -204,7 +204,7 @@ export const submitSupport = createServerFn({ method: "POST" })
             "X-Connection-Api-Key": RESEND_API_KEY,
           },
           body: JSON.stringify({
-            from: "Carnoblox Games <onboarding@resend.dev>",
+            from: "Carnoblox Store <onboarding@resend.dev>",
             to: [OWNER_EMAIL],
             reply_to: data.email,
             subject: `[Suporte] ${data.device} — ${data.name ?? data.email}`,
@@ -258,11 +258,11 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
         "X-Connection-Api-Key": RESEND_API_KEY,
       },
       body: JSON.stringify({
-        from: "Carnoblox Games <onboarding@resend.dev>",
+        from: "Carnoblox Store <onboarding@resend.dev>",
         to: [email],
-        subject: "Código para excluir sua conta — Carnoblox Games",
+        subject: "Código para excluir sua conta — Carnoblox Store",
         html: `<h2>Confirmação de exclusão</h2>
-          <p>Você solicitou a exclusão da sua conta no Carnoblox Games.</p>
+          <p>Você solicitou a exclusão da sua conta no Carnoblox Store.</p>
           <p>Use este código para confirmar (válido por 15 minutos):</p>
           <p style="font-size:32px;letter-spacing:8px;font-weight:700;text-align:center;background:#f3f3f3;padding:1rem;border-radius:8px">${code}</p>
           <p style="color:#888;font-size:12px">Se não foi você, ignore este email.</p>`,

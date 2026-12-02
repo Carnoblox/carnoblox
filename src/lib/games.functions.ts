@@ -20,7 +20,7 @@ type Role = (typeof ROLES)[number];
 export const listGames = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await supabaseAdmin
     .from("games")
-    .select("id, title, slug, description, version, size_bytes, cover_url, featured, created_at, genre, age_rating, downloads_count")
+    .select("id, title, slug, description, version, package_name, size_bytes, cover_url, featured, created_at, genre, age_rating, downloads_count, item_type")
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -103,6 +103,7 @@ export const saveGame = createServerFn({ method: "POST" })
       coverPath?: string;
       genre?: string;
       ageRating?: string;
+      itemType: "app" | "game";
     }) =>
       z
         .object({
@@ -116,6 +117,7 @@ export const saveGame = createServerFn({ method: "POST" })
           coverPath: z.string().max(300).optional(),
           genre: z.string().max(40).optional(),
           ageRating: z.enum(["L","10","12","14","16","18"]).optional(),
+          itemType: z.enum(["app", "game"]),
         })
         .parse(d),
   )
@@ -137,6 +139,7 @@ export const saveGame = createServerFn({ method: "POST" })
         cover_url: coverUrl,
         genre: data.genre ?? null,
         age_rating: data.ageRating ?? null,
+        item_type: data.itemType,
       })
       .select()
       .single();
@@ -189,6 +192,7 @@ export const updateGame = createServerFn({ method: "POST" })
     sizeBytes?: number;
     genre?: string;
     ageRating?: string;
+    itemType?: "app" | "game";
   }) =>
     z.object({
       id: z.string().uuid(),
@@ -201,6 +205,7 @@ export const updateGame = createServerFn({ method: "POST" })
       sizeBytes: z.number().int().nonnegative().optional(),
       genre: z.string().max(40).optional(),
       ageRating: z.enum(["L","10","12","14","16","18"]).optional(),
+      itemType: z.enum(["app", "game"]).optional(),
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -212,6 +217,7 @@ export const updateGame = createServerFn({ method: "POST" })
       package_name: string | null;
       genre: string | null;
       age_rating: string | null;
+      item_type?: "app" | "game";
       updated_at: string;
       cover_url?: string;
       apk_path?: string;
@@ -225,6 +231,7 @@ export const updateGame = createServerFn({ method: "POST" })
       age_rating: data.ageRating ?? null,
       updated_at: new Date().toISOString(),
     };
+    if (data.itemType) patch.item_type = data.itemType;
     if (data.coverPath) {
       patch.cover_url = supabaseAdmin.storage.from("covers").getPublicUrl(data.coverPath).data.publicUrl;
     }

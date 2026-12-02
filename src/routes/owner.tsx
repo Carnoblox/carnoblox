@@ -21,7 +21,7 @@ const ROLES = ["admin", "moderator", "uploader"] as const;
 type Role = typeof ROLES[number];
 
 export const Route = createFileRoute("/owner")({
-  head: () => ({ meta: [{ title: "Owner — Carnoblox Games" }, { name: "robots", content: "noindex,nofollow" }] }),
+  head: () => ({ meta: [{ title: "Owner — Carnoblox Store" }, { name: "robots", content: "noindex,nofollow" }] }),
   component: OwnerPage,
 });
 
@@ -46,6 +46,7 @@ function OwnerPage() {
   const genresQ = useQuery({ queryKey: ["genres"], queryFn: () => genresFn(), enabled: !!isOwner });
 
   const [newGenre, setNewGenre] = useState("");
+  const [newGenreType, setNewGenreType] = useState<"app" | "game">("game");
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [grantEmail, setGrantEmail] = useState("");
   const [grantAmount, setGrantAmount] = useState(10);
@@ -75,7 +76,7 @@ function OwnerPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `carnoblox-games-${new Date().toISOString().slice(0, 10)}.zip`;
+      a.download = `carnoblox-store-${new Date().toISOString().slice(0, 10)}.zip`;
       document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
       toast.success("Download iniciado");
@@ -87,15 +88,15 @@ function OwnerPage() {
   const handleCreateGenre = async () => {
     if (!newGenre.trim()) return;
     try {
-      await createGenreFn({ data: { name: newGenre.trim() } });
+      await createGenreFn({ data: { name: newGenre.trim(), itemType: newGenreType } });
       setNewGenre("");
       qc.invalidateQueries({ queryKey: ["genres"] });
-      toast.success("Gênero criado");
+      toast.success(newGenreType === "app" ? "Categoria de app criada" : "Gênero de jogo criado");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); }
   };
 
   const handleDelGenre = async (id: string) => {
-    if (!confirm("Excluir este gênero?")) return;
+    if (!confirm("Excluir esta categoria?")) return;
     try {
       await deleteGenreFn({ data: { id } });
       qc.invalidateQueries({ queryKey: ["genres"] });
@@ -138,24 +139,29 @@ function OwnerPage() {
         <p className="text-muted-foreground mt-1">Ferramentas reservadas ao dono do site.</p>
       </div>
 
-      {/* Gêneros */}
+      {/* Categorias */}
       <section className="rounded-2xl border border-border bg-card/50 p-6">
-        <h2 className="text-xl font-semibold flex items-center gap-2"><Tags className="h-5 w-5" /> Gêneros</h2>
-        <p className="text-sm text-muted-foreground mt-1">Gerencie a lista de gêneros usada ao publicar jogos.</p>
-        <div className="flex gap-2 mt-4">
-          <Input value={newGenre} onChange={(e) => setNewGenre(e.target.value)} maxLength={40} placeholder="Novo gênero (ex: MMORPG)" />
+        <h2 className="text-xl font-semibold flex items-center gap-2"><Tags className="h-5 w-5" /> Categorias e gêneros</h2>
+        <p className="text-sm text-muted-foreground mt-1">Crie categorias de apps e gêneros de jogos. As listas ficam separadas na publicação.</p>
+        <div className="grid gap-2 mt-4 sm:grid-cols-[150px_1fr_auto]">
+          <select value={newGenreType} onChange={(e) => setNewGenreType(e.target.value as "app" | "game")} className="h-9 rounded-md border border-input bg-background px-3 text-sm" aria-label="Tipo da categoria">
+            <option value="game">Jogo</option>
+            <option value="app">App</option>
+          </select>
+          <Input value={newGenre} onChange={(e) => setNewGenre(e.target.value)} maxLength={40} placeholder={newGenreType === "app" ? "Ex: Ferramentas" : "Ex: MMORPG"} />
           <Button onClick={handleCreateGenre} disabled={!newGenre.trim()} className="gap-1"><Plus className="h-4 w-4" /> Criar</Button>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {genresQ.data?.map((g) => (
             <span key={g.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-sm">
+              <span className="text-[10px] uppercase text-muted-foreground">{g.item_type === "app" ? "App" : "Jogo"}</span>
               {g.name}
               <button onClick={() => handleDelGenre(g.id)} className="text-destructive ml-1" aria-label="Excluir">
                 <Trash2 className="h-3 w-3" />
               </button>
             </span>
           ))}
-          {genresQ.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum gênero ainda.</p>}
+          {genresQ.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma categoria ainda.</p>}
         </div>
       </section>
 
@@ -216,7 +222,7 @@ function OwnerPage() {
       <section className="rounded-2xl border border-border bg-card/50 p-6">
         <h2 className="text-xl font-semibold flex items-center gap-2"><Download className="h-5 w-5" /> Exportar site completo (.zip)</h2>
         <p className="text-sm text-muted-foreground mt-2">
-          Gera um ZIP com HTML, CSS, JS, capas, <strong>todos os APKs</strong>, perfis públicos, suporte e changelog. Pode ser grande.
+          Gera um ZIP com HTML, CSS, JS, capas, <strong>todos os APKs de apps e jogos</strong>, perfis públicos, suporte e changelog. Pode ser grande.
         </p>
         <Button onClick={handleExport} disabled={busy} className="mt-4">
           <Download className="h-4 w-4" /> {busy ? "Gerando..." : "Baixar .zip"}
