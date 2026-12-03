@@ -37,6 +37,10 @@ export const Route = createFileRoute("/admin")({
     meta: [
       { title: "Admin — Carnoblox Store" },
       { name: "description", content: "Painel restrito de administração do Carnoblox Store." },
+      { property: "og:title", content: "Admin — Carnoblox Store" },
+      { property: "og:description", content: "Administração de apps e jogos da loja." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
     links: [{ rel: "canonical", href: "/admin" }],

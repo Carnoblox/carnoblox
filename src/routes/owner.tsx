@@ -21,7 +21,15 @@ const ROLES = ["admin", "moderator", "uploader"] as const;
 type Role = typeof ROLES[number];
 
 export const Route = createFileRoute("/owner")({
-  head: () => ({ meta: [{ title: "Owner — Carnoblox Store" }, { name: "robots", content: "noindex,nofollow" }] }),
+  head: () => ({ meta: [
+    { title: "Owner — Carnoblox Store" },
+    { name: "description", content: "Ferramentas reservadas ao dono da Carnoblox Store." },
+    { property: "og:title", content: "Owner — Carnoblox Store" },
+    { property: "og:description", content: "Gestão de categorias, permissões e exportação da loja." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex,nofollow" },
+  ] }),
   component: OwnerPage,
 });
 

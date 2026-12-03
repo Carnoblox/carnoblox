@@ -32,8 +32,12 @@ import { Camera, Shield, Save, AtSign, Trash2, Cake } from "lucide-react";
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Meu perfil — Carnoblox Games" },
-      { name: "description", content: "Gerencie seu perfil no Carnoblox Games." },
+      { title: "Meu perfil — Carnoblox Store" },
+      { name: "description", content: "Gerencie seu perfil no Carnoblox Store." },
+      { property: "og:title", content: "Meu perfil — Carnoblox Store" },
+      { property: "og:description", content: "Gerencie seu perfil, @ e preferências na loja." },
+      { property: "og:type", content: "profile" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

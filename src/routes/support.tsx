@@ -13,8 +13,12 @@ import { LifeBuoy, ArrowLeft, CheckCircle2 } from "lucide-react";
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
-      { title: "Suporte — Carnoblox Games" },
-      { name: "description", content: "Fale com a equipe do Carnoblox Games. Reportar bugs, sugestões e ajuda." },
+      { title: "Suporte — Carnoblox Store" },
+      { name: "description", content: "Fale com a equipe do Carnoblox Store. Reportar bugs, sugestões e ajuda." },
+      { property: "og:title", content: "Suporte — Carnoblox Store" },
+      { property: "og:description", content: "Reporte bugs, peça ajuda ou envie uma sugestão." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SupportPage,

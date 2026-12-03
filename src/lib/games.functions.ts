@@ -24,7 +24,10 @@ export const listGames = createServerFn({ method: "GET" }).handler(async () => {
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []).map((item) => ({
+    ...item,
+    item_type: item.item_type === "app" ? "app" as const : "game" as const,
+  }));
 });
 
 export const getGame = createServerFn({ method: "GET" })
@@ -38,7 +41,7 @@ export const getGame = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     if (!row) return null;
     const apkUrl = supabaseAdmin.storage.from("apks").getPublicUrl(row.apk_path).data.publicUrl;
-    return { ...row, apk_url: apkUrl };
+    return { ...row, item_type: row.item_type === "app" ? "app" as const : "game" as const, apk_url: apkUrl };
   });
 
 async function userHasAnyRole(userId: string, roles: Role[]) {

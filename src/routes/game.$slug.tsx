@@ -48,7 +48,7 @@ export const Route = createFileRoute("/game/$slug")({
   },
   component: GamePage,
   notFoundComponent: () => <div className="p-12 text-center text-muted-foreground">App ou jogo não encontrado.</div>,
-  errorComponent: ({ error }) => <div className="p-8 text-destructive">Erro: {error.message}</div>,
+  errorComponent: ({ error }) => <div className="p-8 text-destructive">Erro: {error instanceof Error ? error.message : "Erro desconhecido"}</div>,
 });
 
 function GamePage() {

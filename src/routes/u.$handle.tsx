@@ -22,17 +22,23 @@ export const Route = createFileRoute("/u/$handle")({
   head: ({ loaderData, params }) => ({
     meta: loaderData
       ? [
-          { title: `@${loaderData.handle} — Carnoblox Games` },
-          { name: "description", content: loaderData.bio?.slice(0, 155) ?? `Perfil de @${loaderData.handle} no Carnoblox Games.` },
-          { property: "og:title", content: `@${loaderData.handle}` },
-          ...(loaderData.avatar_url ? [{ property: "og:image", content: loaderData.avatar_url }] : []),
+          { title: `@${loaderData.handle} — Carnoblox Store` },
+          { name: "description", content: loaderData.bio?.slice(0, 155) ?? `Perfil de @${loaderData.handle} no Carnoblox Store.` },
+          { property: "og:title", content: `@${loaderData.handle} — Carnoblox Store` },
+          { property: "og:description", content: loaderData.bio?.slice(0, 155) ?? `Perfil de @${loaderData.handle} na Carnoblox Store.` },
+          { property: "og:type", content: "profile" },
+          { name: "twitter:card", content: "summary" },
+          ...(loaderData.avatar_url ? [
+            { property: "og:image", content: loaderData.avatar_url },
+            { name: "twitter:image", content: loaderData.avatar_url },
+          ] : []),
         ]
       : [],
     links: [{ rel: "canonical", href: `/u/${params.handle}` }],
   }),
   component: PublicProfile,
   notFoundComponent: () => <div className="p-12 text-center text-muted-foreground">Perfil não encontrado.</div>,
-  errorComponent: ({ error }) => <div className="p-8 text-destructive">Erro: {error.message}</div>,
+  errorComponent: ({ error }) => <div className="p-8 text-destructive">Erro: {error instanceof Error ? error.message : "Erro desconhecido"}</div>,
 });
 
 function PublicProfile() {

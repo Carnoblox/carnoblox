@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(gamesQueryOptions),
   component: Home,
-  errorComponent: ({ error }) => <div className="p-8 text-destructive">Erro: {error.message}</div>,
+  errorComponent: ({ error }) => <div className="p-8 text-destructive">Erro: {error instanceof Error ? error.message : "Erro desconhecido"}</div>,
 });
 
 function Home() {

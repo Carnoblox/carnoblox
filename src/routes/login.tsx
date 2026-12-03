@@ -10,11 +10,13 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Entrar — Carnoblox Games" },
-      { name: "description", content: "Acesse sua conta no Carnoblox Games para administrar o catálogo de jogos em APK, com login por e-mail ou Google." },
-      { property: "og:title", content: "Entrar — Carnoblox Games" },
-      { property: "og:description", content: "Acesse sua conta no Carnoblox Games para administrar o catálogo de jogos em APK, com login por e-mail ou Google." },
+      { title: "Entrar — Carnoblox Store" },
+      { name: "description", content: "Acesse sua conta no Carnoblox Store para acompanhar apps e jogos em APK, com login por e-mail ou Google." },
+      { property: "og:title", content: "Entrar — Carnoblox Store" },
+      { property: "og:description", content: "Acesse sua conta no Carnoblox Store para acompanhar apps e jogos em APK, com login por e-mail ou Google." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "/login" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "/login" }],
   }),
@@ -75,7 +77,7 @@ function LoginPage() {
           {mode === "signin" ? "Entrar" : "Criar conta"}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Acesse sua conta no Carnoblox Games
+          Acesse sua conta no Carnoblox Store
         </p>
 
         <Button

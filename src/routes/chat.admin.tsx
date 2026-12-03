@@ -17,7 +17,12 @@ const ADMIN_ROOM_ID = "00000000-0000-0000-0000-000000000001";
 export const Route = createFileRoute("/chat/admin")({
   head: () => ({
     meta: [
-      { title: "Sala dos Admins — Carnoblox Games" },
+      { title: "Sala dos Admins — Carnoblox Store" },
+      { name: "description", content: "Conversa interna da equipe da Carnoblox Store." },
+      { property: "og:title", content: "Sala dos Admins — Carnoblox Store" },
+      { property: "og:description", content: "Conversa interna da equipe da loja." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

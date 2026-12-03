@@ -171,7 +171,7 @@ export function StoreCatalog({ items, mode }: { items: StoreCatalogItem[]; mode:
               </>
             )}
             {featured.length === 0 && <h2 className="text-2xl font-semibold mb-6">Biblioteca</h2>}
-            {renderGrid(rest.length > 0 || featured.length === 0 ? rest : rest)}
+            {renderGrid(rest)}
           </>
         )}
       </section>

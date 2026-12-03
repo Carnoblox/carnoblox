@@ -19,7 +19,12 @@ import {
 export const Route = createFileRoute("/chat")({
   head: () => ({
     meta: [
-      { title: "Mensagens — Carnoblox Games" },
+      { title: "Mensagens — Carnoblox Store" },
+      { name: "description", content: "Conversas privadas entre usuários da Carnoblox Store." },
+      { property: "og:title", content: "Mensagens — Carnoblox Store" },
+      { property: "og:description", content: "Conversas privadas entre usuários da loja." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

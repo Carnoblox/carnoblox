@@ -45,23 +45,23 @@ export const Route = createFileRoute("/api/admin/export")({
         files["assets/app.js"] = strToU8(APP_JS);
         files["robots.txt"] = strToU8("User-agent: *\nAllow: /\n");
         files["README.md"] = strToU8(README_MD);
-        files["llms.txt"] = strToU8("# Carnoblox Games\n\nCatálogo de jogos em APK para Android.\n");
+        files["llms.txt"] = strToU8("# Carnoblox Store\n\nLoja de apps e jogos em APK para Android. Livros não fazem parte do catálogo.\n");
         files["manifest.json"] = strToU8(JSON.stringify({
-          name: "Carnoblox Games", short_name: "Carnoblox Games",
-          description: "Catálogo de jogos APK", start_url: "/", display: "standalone",
+          name: "Carnoblox Store", short_name: "Carnoblox Store",
+          description: "Loja de apps e jogos APK", start_url: "/", display: "standalone",
           background_color: "#120f30", theme_color: "#7c5cff",
         }, null, 2));
         files["404.html"] = strToU8(simplePage("Página não encontrada",
           `<h1>404</h1><p>Essa página não existe.</p><a class="btn" href="/index.html">← Voltar</a>`));
         files["about.html"] = strToU8(simplePage("Sobre",
-          `<h1>Sobre o Carnoblox Games</h1>
-           <p>Catálogo de jogos em APK para Android. Site exportado estaticamente.</p>
+          `<h1>Sobre o Carnoblox Store</h1>
+           <p>Loja de apps e jogos em APK para Android. Site exportado estaticamente.</p>
            <p>Contato: <a href="mailto:samueldejesussouza524@gmail.com">samueldejesussouza524@gmail.com</a></p>`));
         files["help.html"] = strToU8(simplePage("Ajuda",
           `<h1>Ajuda</h1>
            <ol>
-             <li>Clique em um jogo no catálogo.</li>
-             <li>Toque em <strong>Baixar APK</strong>.</li>
+             <li>Clique em um app ou jogo no catálogo.</li>
+             <li>Toque em <strong>Baixar e instalar</strong>.</li>
              <li>No Android, habilite "instalar de fontes desconhecidas".</li>
              <li>Abra o APK baixado e instale.</li>
            </ol>`));
@@ -70,9 +70,9 @@ export const Route = createFileRoute("/api/admin/export")({
            <p class="hint">Esta versão estática não tem login. No site dinâmico, aqui você edita nome, avatar e bio.</p>`));
         files["admin.html"] = strToU8(simplePage("Admin",
           `<h1>Admin</h1>
-           <p class="hint">Esta versão estática não tem painel administrativo. Use o site dinâmico para publicar jogos.</p>`));
+           <p class="hint">Esta versão estática não tem painel administrativo. Use o site dinâmico para publicar apps e jogos.</p>`));
 
-        const gameEntries: { slug: string; title: string; coverFile?: string; apkFile?: string; description?: string; version?: string; sizeBytes?: number; featured?: boolean }[] = [];
+        const gameEntries: { slug: string; title: string; itemType: "app" | "game"; coverFile?: string; apkFile?: string; description?: string; version?: string; sizeBytes?: number; featured?: boolean }[] = [];
 
         for (const g of games ?? []) {
           let coverFile: string | undefined;
@@ -100,7 +100,7 @@ export const Route = createFileRoute("/api/admin/export")({
           }
 
           gameEntries.push({
-            slug: g.slug, title: g.title, coverFile, apkFile,
+            slug: g.slug, title: g.title, itemType: g.item_type === "app" ? "app" : "game", coverFile, apkFile,
             description: g.description ?? undefined,
             version: g.version ?? undefined,
             sizeBytes: g.size_bytes ?? undefined,
@@ -108,7 +108,7 @@ export const Route = createFileRoute("/api/admin/export")({
           });
 
           files[`game/${g.slug}.html`] = strToU8(gamePageHtml({
-            title: g.title, description: g.description, version: g.version,
+            title: g.title, itemType: g.item_type === "app" ? "app" : "game", description: g.description, version: g.version,
             sizeBytes: g.size_bytes ?? undefined,
             coverRel: coverFile ? "../" + coverFile : undefined,
             apkRel: apkFile ? "../" + apkFile : undefined,
@@ -126,11 +126,15 @@ export const Route = createFileRoute("/api/admin/export")({
         }, null, 2));
 
         files["index.html"] = strToU8(indexHtml(gameEntries));
+        files["apps.html"] = strToU8(indexHtml(gameEntries, "app"));
+        files["games.html"] = strToU8(indexHtml(gameEntries, "game"));
 
         const baseUrl = new URL(request.url).origin;
         const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${baseUrl}/index.html</loc></url>
+<url><loc>${baseUrl}/apps.html</loc></url>
+<url><loc>${baseUrl}/games.html</loc></url>
 <url><loc>${baseUrl}/about.html</loc></url>
 <url><loc>${baseUrl}/help.html</loc></url>
 ${gameEntries.map(g => `<url><loc>${baseUrl}/game/${g.slug}.html</loc></url>`).join("\n")}
@@ -143,7 +147,7 @@ ${gameEntries.map(g => `<url><loc>${baseUrl}/game/${g.slug}.html</loc></url>`).j
           status: 200,
           headers: {
             "Content-Type": "application/zip",
-            "Content-Disposition": `attachment; filename="carnoblox-games-${new Date().toISOString().slice(0, 10)}.zip"`,
+            "Content-Disposition": `attachment; filename="carnoblox-store-${new Date().toISOString().slice(0, 10)}.zip"`,
             "Content-Length": String(blob.byteLength),
           },
         });
@@ -167,9 +171,11 @@ function formatDate(iso: string) {
 
 function topbar() {
   return `<header class="topbar">
-  <a class="brand" href="/index.html">🎮 Carnoblox Games</a>
+  <a class="brand" href="/index.html">🎮 Carnoblox Store</a>
   <nav class="topnav">
     <a href="/index.html">Catálogo</a>
+    <a href="/apps.html">Apps</a>
+    <a href="/games.html">Jogos</a>
     <a href="/about.html">Sobre</a>
     <a href="/help.html">Ajuda</a>
   </nav>
@@ -179,44 +185,47 @@ function topbar() {
 function simplePage(title: string, body: string) {
   return `<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)} — Carnoblox Games</title>
+<title>${escapeHtml(title)} — Carnoblox Store</title>
 <link rel="stylesheet" href="/assets/styles.css">
 </head><body>${topbar()}<main class="container narrow">${body}</main></body></html>`;
 }
 
-function indexHtml(games: { slug: string; title: string; coverFile?: string; sizeBytes?: number; version?: string; featured?: boolean }[]) {
-  const featured = games.filter(g => g.featured);
-  const card = (g: typeof games[number]) => `
+function indexHtml(allItems: { slug: string; title: string; itemType: "app" | "game"; coverFile?: string; sizeBytes?: number; version?: string; featured?: boolean }[], mode: "all" | "app" | "game" = "all") {
+  const items = allItems.filter((item) => mode === "all" || item.itemType === mode);
+  const featured = items.filter(g => g.featured);
+  const title = mode === "app" ? "Apps Android" : mode === "game" ? "Jogos Android" : "Carnoblox Store";
+  const subtitle = mode === "app" ? "Apps em APK para Android." : mode === "game" ? "Jogos em APK para Android." : "Apps e jogos em APK para Android.";
+  const card = (g: typeof items[number]) => `
     <a class="card" href="game/${g.slug}.html">
-      <div class="cover">${g.coverFile ? `<img src="${g.coverFile}" alt="Capa do jogo ${escapeHtml(g.title)}" loading="lazy">` : `<div class="placeholder">🎮</div>`}</div>
+      <div class="cover">${g.coverFile ? `<img src="${g.coverFile}" alt="Capa de ${escapeHtml(g.title)}" loading="lazy">` : `<div class="placeholder">${g.itemType === "app" ? "▦" : "🎮"}</div>`}</div>
       <div class="meta">
         <h3>${escapeHtml(g.title)}</h3>
-        <p>${formatSize(g.sizeBytes)}${g.version ? ` · v${escapeHtml(g.version)}` : ""}</p>
+        <p>${g.itemType === "app" ? "App" : "Jogo"} · ${formatSize(g.sizeBytes)}${g.version ? ` · v${escapeHtml(g.version)}` : ""}</p>
       </div>
     </a>`;
   return `<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Carnoblox Games — Catálogo de Jogos APK</title>
-<meta name="description" content="Catálogo de jogos em APK para Android.">
+<title>${title} — Carnoblox Store</title>
+<meta name="description" content="${subtitle}">
 <link rel="stylesheet" href="assets/styles.css">
 </head><body>
 ${topbar()}
 <main class="container">
   <section class="hero">
-    <h1>Carnoblox Games</h1>
-    <p>Catálogo de jogos em APK para Android.</p>
-    <input id="q" class="search" placeholder="🔍 Buscar jogos...">
+    <h1>${title}</h1>
+    <p>${subtitle}</p>
+    <input id="q" class="search" placeholder="🔍 Buscar ${mode === "app" ? "apps" : mode === "game" ? "jogos" : "apps e jogos"}...">
   </section>
   ${featured.length ? `<h2>★ Em destaque</h2><div class="grid" data-grid>${featured.map(card).join("")}</div>` : ""}
   <h2>Biblioteca</h2>
-  <div class="grid" data-grid>${games.length ? games.map(card).join("") : '<p class="empty">Nenhum jogo.</p>'}</div>
+  <div class="grid" data-grid>${items.length ? items.map(card).join("") : '<p class="empty">Nenhum item publicado.</p>'}</div>
 </main>
 <script src="assets/app.js"></script>
 </body></html>`;
 }
 
-function gamePageHtml(g: { title: string; description?: string | null; version?: string | null; sizeBytes?: number; coverRel?: string; apkRel?: string; changelog: Array<{ version: string; notes: string; released_at: string }> }) {
+function gamePageHtml(g: { title: string; itemType: "app" | "game"; description?: string | null; version?: string | null; sizeBytes?: number; coverRel?: string; apkRel?: string; changelog: Array<{ version: string; notes: string; released_at: string }> }) {
   const changelogHtml = g.changelog.length === 0
     ? `<p class="empty">Sem histórico de versões ainda.</p>`
     : `<ol class="timeline">${g.changelog.map(c => `
@@ -227,7 +236,7 @@ function gamePageHtml(g: { title: string; description?: string | null; version?:
         </li>`).join("")}</ol>`;
   return `<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(g.title)} — Carnoblox Games</title>
+<title>${escapeHtml(g.title)} — Carnoblox Store</title>
 <meta name="description" content="${escapeHtml((g.description || "").slice(0, 155))}">
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body>
@@ -235,13 +244,13 @@ ${topbar().replace(/href="\//g, 'href="../')}
 <main class="container game-page">
   <a class="back" href="../index.html">← Voltar</a>
   <div class="game-grid">
-    <div class="cover-large">${g.coverRel ? `<img src="${g.coverRel}" alt="Capa do jogo ${escapeHtml(g.title)}">` : '<div class="placeholder">🎮</div>'}</div>
+    <div class="cover-large">${g.coverRel ? `<img src="${g.coverRel}" alt="Capa de ${escapeHtml(g.title)}">` : '<div class="placeholder">🎮</div>'}</div>
     <div>
       <h1>${escapeHtml(g.title)}</h1>
       <p class="meta-row">${g.version ? `v${escapeHtml(g.version)} · ` : ""}${formatSize(g.sizeBytes)}</p>
       ${g.description ? `<p class="desc">${escapeHtml(g.description).replace(/\n/g, "<br>")}</p>` : ""}
-      ${g.apkRel ? `<a class="btn" href="${g.apkRel}" download>⬇ Baixar APK</a>` : '<p class="empty">APK indisponível.</p>'}
-      <p class="hint">Após baixar, habilite "instalar de fontes desconhecidas" no Android.</p>
+      ${g.apkRel ? `<a class="btn" href="${g.apkRel}" download>⬇ Baixar e instalar ${g.itemType === "app" ? "app" : "jogo"}</a>` : '<p class="empty">APK indisponível.</p>'}
+      <p class="hint">Abra o APK baixado para continuar no instalador do Android. Para atualizar, instale por cima sem desinstalar a versão atual.</p>
     </div>
   </div>
   <section class="changelog">
@@ -309,7 +318,7 @@ h2 { font-size:1.5rem; margin:2rem 0 1rem; }
 .timeline p { margin:.25rem 0 0; color:rgba(241,240,250,.8); line-height:1.5; }
 `;
 
-const APP_JS = `// Carnoblox Games static — busca e tema
+const APP_JS = `// Carnoblox Store static — busca e tema
 (function(){
   // tema
   const saved = localStorage.getItem('theme') || 'dark';
@@ -329,16 +338,16 @@ const APP_JS = `// Carnoblox Games static — busca e tema
 })();
 `;
 
-const README_MD = `# Carnoblox Games — site estático
+const README_MD = `# Carnoblox Store — site estático
 
-Site exportado estaticamente do Carnoblox Games. Conteúdo:
+Site exportado estaticamente do Carnoblox Store. Conteúdo:
 
-- \`index.html\` — catálogo com busca client-side
-- \`game/<slug>.html\` — uma página por jogo + changelog
+- \`index.html\`, \`apps.html\`, \`games.html\` — catálogos com busca client-side
+- \`game/<slug>.html\` — uma página por app ou jogo + changelog
 - \`about.html\`, \`help.html\`, \`profile.html\`, \`admin.html\`, \`404.html\`
 - \`assets/styles.css\` — tema Midnight Gamer (dark + light)
 - \`assets/app.js\` — busca e tema
-- \`assets/data.json\` — dump completo (jogos + changelogs)
+- \`assets/data.json\` — dump completo (apps, jogos + changelogs)
 - \`covers/\`, \`apks/\` — capas e instaladores
 - \`manifest.json\`, \`robots.txt\`, \`sitemap.xml\`, \`llms.txt\`
 
