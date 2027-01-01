@@ -39,7 +39,8 @@ Variavel | Para que serve
 `RESEND_API_KEY` | Envio de e-mail pelo Resend.
 `LOVABLE_API_KEY` | Gateway do Resend usado pelo app.
 `OWNER_EMAIL` | Caixa que recebe os contatos do formulário. Padrão: `carnoblox@gmail.com`.
-`OWNER_USER_ID` | UUID da conta do dono. Sem ela, vale a conta com papel `admin`.
+`RESEND_FROM` | Remetente verificado no Resend. Padrão: `Carnoblox Store <onboarding@resend.dev>`.
+`OWNER_USER_ID` | Opcional. UUID da conta do dono. Sem ela, o dono é a conta mais antiga com papel `admin`.
 
 Todo contato do site chega pelo formulário de suporte, enviado via Resend. Não
 existe e-mail direto exposto nas páginas.

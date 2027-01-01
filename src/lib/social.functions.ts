@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { createHash, randomInt } from "crypto";
-import { getContactEmail, isOwnerUserId } from "@/lib/owner.server";
+import { isOwnerUserId } from "@/lib/owner.server";
+import { getContactEmail, getResendFrom } from "@/lib/email.server";
 
 const ADMIN_ROOM_ID = "00000000-0000-0000-0000-000000000001";
 
@@ -203,7 +204,7 @@ export const submitSupport = createServerFn({ method: "POST" })
             "X-Connection-Api-Key": RESEND_API_KEY,
           },
           body: JSON.stringify({
-            from: "Carnoblox Store <onboarding@resend.dev>",
+            from: getResendFrom(),
             to: [getContactEmail()],
             reply_to: data.email,
             subject: `[Suporte] ${data.device} — ${data.name ?? data.email}`,
@@ -257,7 +258,7 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
         "X-Connection-Api-Key": RESEND_API_KEY,
       },
       body: JSON.stringify({
-        from: "Carnoblox Store <onboarding@resend.dev>",
+        from: getResendFrom(),
         to: [email],
         subject: "Código para excluir sua conta — Carnoblox Store",
         html: `<h2>Confirmação de exclusão</h2>
