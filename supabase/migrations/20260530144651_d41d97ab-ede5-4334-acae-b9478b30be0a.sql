@@ -33,15 +33,28 @@ AS $$
   )
 $$;
 
--- Auto-grant admin to the designated owner email
+-- Configuração interna do projeto (dono, contatos). Nunca exposta ao anon.
+CREATE TABLE IF NOT EXISTS public.app_config (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.app_config ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.app_config FROM anon, authenticated;
+GRANT ALL ON public.app_config TO service_role;
+
+-- Auto-grant admin to the owner. O e-mail do dono vem de app_config
+-- (chave 'owner_email'), nunca escrito no código.
 CREATE OR REPLACE FUNCTION public.grant_owner_admin()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE owner_email TEXT;
 BEGIN
-  IF NEW.email = 'samueldejesussouza524@gmail.com' THEN
+  SELECT value INTO owner_email FROM public.app_config WHERE key = 'owner_email';
+  IF owner_email IS NOT NULL AND lower(NEW.email) = lower(owner_email) THEN
     INSERT INTO public.user_roles (user_id, role)
     VALUES (NEW.id, 'admin')
     ON CONFLICT DO NOTHING;
@@ -54,11 +67,11 @@ CREATE TRIGGER on_auth_user_created_grant_admin
 AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION public.grant_owner_admin();
 
--- If the owner already exists, grant now
+-- If the owner already exists, grant now (e-mail lido de app_config)
 INSERT INTO public.user_roles (user_id, role)
-SELECT id, 'admin'::public.app_role
-FROM auth.users
-WHERE email = 'samueldejesussouza524@gmail.com'
+SELECT u.id, 'admin'::public.app_role
+FROM auth.users u
+JOIN public.app_config c ON c.key = 'owner_email' AND lower(u.email) = lower(c.value)
 ON CONFLICT DO NOTHING;
 
 -- Games table

@@ -2,9 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isOwnerUserId } from "@/lib/owner.server";
 
-const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
-const OWNER_USER_ID = "eb06a9af-0928-4fab-914c-6d922ed6b986";
 const HANDLE_CHANGE_COST = 5;
 
 export const PACKAGES = [
@@ -76,7 +75,7 @@ export const grantBlocktals = createServerFn({ method: "POST" })
       reason: z.string().max(200).optional(),
     }).parse(d))
   .handler(async ({ data, context }) => {
-    if (context.userId !== OWNER_USER_ID) throw new Error("Forbidden");
+    if (!(await isOwnerUserId(context.userId))) throw new Error("Forbidden");
     let target: { id: string } | null = null;
     let page = 1;
     while (page <= 20) {
@@ -153,7 +152,7 @@ export const createGenre = createServerFn({ method: "POST" })
   .inputValidator((d: { name: string; itemType: "app" | "game" }) =>
     z.object({ name: z.string().min(1).max(40), itemType: z.enum(["app", "game"]) }).parse(d))
   .handler(async ({ data, context }) => {
-    if (context.userId !== OWNER_USER_ID) throw new Error("Forbidden");
+    if (!(await isOwnerUserId(context.userId))) throw new Error("Forbidden");
     const slug = `${data.itemType}-${data.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 55)}`;
     const { error } = await supabaseAdmin.from("genres").insert({ name: data.name, slug, item_type: data.itemType });
@@ -165,7 +164,7 @@ export const deleteGenre = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    if (context.userId !== OWNER_USER_ID) throw new Error("Forbidden");
+    if (!(await isOwnerUserId(context.userId))) throw new Error("Forbidden");
     const { error } = await supabaseAdmin.from("genres").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };

@@ -1,7 +1,20 @@
+-- Configuração interna do projeto (dono, contatos). Nunca exposta ao anon.
+CREATE TABLE IF NOT EXISTS public.app_config (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.app_config ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.app_config FROM anon, authenticated;
+GRANT ALL ON public.app_config TO service_role;
+
+-- O UUID do dono vem de app_config (chave 'owner_user_id'), nunca do código.
 CREATE OR REPLACE FUNCTION public.grant_owner_admin()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE owner_id UUID;
 BEGIN
-  IF NEW.id = 'eb06a9af-0928-4fab-914c-6d922ed6b986'::uuid THEN
+  SELECT NULLIF(value, '')::uuid INTO owner_id FROM public.app_config WHERE key = 'owner_user_id';
+  IF owner_id IS NOT NULL AND NEW.id = owner_id THEN
     INSERT INTO public.user_roles (user_id, role) VALUES (NEW.id, 'admin') ON CONFLICT DO NOTHING;
   END IF;
   RETURN NEW;

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isOwnerUserId } from "@/lib/owner.server";
 
 const slugify = (s: string) =>
   s
@@ -12,8 +13,6 @@ const slugify = (s: string) =>
     .replace(/(^-|-$)/g, "")
     .slice(0, 60);
 
-const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
-const OWNER_USER_ID = "eb06a9af-0928-4fab-914c-6d922ed6b986";
 const ROLES = ["admin", "moderator", "uploader"] as const;
 type Role = (typeof ROLES)[number];
 
@@ -178,6 +177,7 @@ export const checkIsAdmin = createServerFn({ method: "GET" })
       isAdmin: roles.includes("admin"),
       isModerator: roles.includes("moderator"),
       isUploader: roles.includes("uploader"),
+      isOwner: await isOwnerUserId(context.userId),
       roles,
     };
   });
@@ -369,8 +369,8 @@ export const createAvatarUploadUrl = createServerFn({ method: "POST" })
 
 /* ----------------------------- Role management ----------------------------- */
 
-async function assertOwner(context: { userId: string; claims: { email?: string } }) {
-  if (context.userId !== OWNER_USER_ID) {
+async function assertOwner(context: { userId: string }) {
+  if (!(await isOwnerUserId(context.userId))) {
     throw new Error("Forbidden: somente o owner pode gerenciar permissões");
   }
 }
@@ -378,7 +378,7 @@ async function assertOwner(context: { userId: string; claims: { email?: string }
 export const listManagedUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertOwner(context as { userId: string; claims: { email?: string } });
+    await assertOwner(context as { userId: string });
     const { data: roles, error } = await supabaseAdmin
       .from("user_roles")
       .select("user_id, role");
@@ -389,10 +389,15 @@ export const listManagedUsers = createServerFn({ method: "GET" })
       list.push(r.role as Role);
       byUser.set(r.user_id, list);
     }
-    const out: { user_id: string; email: string | null; roles: Role[] }[] = [];
+    const out: { user_id: string; email: string | null; roles: Role[]; is_owner: boolean }[] = [];
     for (const [userId, userRoles] of byUser) {
       const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
-      out.push({ user_id: userId, email: data.user?.email ?? null, roles: userRoles });
+      out.push({
+        user_id: userId,
+        email: data.user?.email ?? null,
+        roles: userRoles,
+        is_owner: await isOwnerUserId(userId),
+      });
     }
     return out.sort((a, b) => (a.email ?? "").localeCompare(b.email ?? ""));
   });
@@ -407,7 +412,7 @@ export const setUserRole = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertOwner(context as { userId: string; claims: { email?: string } });
+    await assertOwner(context as { userId: string });
     // find user
     let target: { id: string; email?: string } | null = null;
     let page = 1;
@@ -420,7 +425,7 @@ export const setUserRole = createServerFn({ method: "POST" })
       page++;
     }
     if (!target) throw new Error("Usuário não encontrado. Ele precisa se cadastrar primeiro.");
-    if (target.email === OWNER_EMAIL && data.role === "admin" && data.action === "remove") {
+    if (data.role === "admin" && data.action === "remove" && (await isOwnerUserId(target.id))) {
       throw new Error("Não é possível remover o admin do owner");
     }
     if (data.action === "add") {
@@ -445,16 +450,16 @@ export const promoteAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { email: string }) => z.object({ email: z.string().email() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertOwner(context as { userId: string; claims: { email?: string } });
+    await assertOwner(context as { userId: string });
     return await setUserRole({ data: { email: data.email, role: "admin", action: "add" } });
   });
 export const revokeAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertOwner(context as { userId: string; claims: { email?: string } });
+    await assertOwner(context as { userId: string });
     const { data: u } = await supabaseAdmin.auth.admin.getUserById(data.userId);
-    if (u.user?.email === OWNER_EMAIL) throw new Error("Não é possível remover o owner");
+    if (u.user && (await isOwnerUserId(u.user.id))) throw new Error("Não é possível remover o owner");
     const { error } = await supabaseAdmin.from("user_roles")
       .delete().eq("user_id", data.userId).eq("role", "admin");
     if (error) throw new Error(error.message);

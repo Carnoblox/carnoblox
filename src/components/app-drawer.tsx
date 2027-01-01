@@ -211,7 +211,7 @@ export function AppDrawer() {
               </Link>
             </div>
           )}
-          {user?.email === "samueldejesussouza524@gmail.com" && (
+          {!!adminQ.data?.isOwner && (
             <div className="px-4 pt-3">
               <Button asChild variant="outline" className="w-full justify-start gap-2 border-primary/30 hover:bg-primary/10" onClick={() => setOpen(false)}>
                 <Link to="/owner"><Crown className="h-4 w-4 text-primary" /> Painel do Owner</Link>
@@ -365,9 +365,9 @@ export function AppDrawer() {
                 </p>
                 <p className="text-xs">
                   Dúvidas?{" "}
-                  <a href="mailto:samueldejesussouza524@gmail.com" className="text-primary hover:underline">
-                    Contato
-                  </a>
+                  <Link to="/support" onClick={() => setOpen(false)} className="text-primary hover:underline">
+                    Abra um ticket de suporte
+                  </Link>
                 </p>
                 <p className="text-xs flex items-center gap-1 pt-2 border-t border-border/60">
                   <Sparkles className="h-3 w-3 text-primary" />

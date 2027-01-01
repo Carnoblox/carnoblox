@@ -3,9 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { createHash, randomInt } from "crypto";
+import { getContactEmail, isOwnerUserId } from "@/lib/owner.server";
 
-const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
-const OWNER_USER_ID = "eb06a9af-0928-4fab-914c-6d922ed6b986";
 const ADMIN_ROOM_ID = "00000000-0000-0000-0000-000000000001";
 
 /* ============ PROFILE: handle + birth date ============ */
@@ -205,7 +204,7 @@ export const submitSupport = createServerFn({ method: "POST" })
           },
           body: JSON.stringify({
             from: "Carnoblox Store <onboarding@resend.dev>",
-            to: [OWNER_EMAIL],
+            to: [getContactEmail()],
             reply_to: data.email,
             subject: `[Suporte] ${data.device} — ${data.name ?? data.email}`,
             html: `<h2>Novo ticket de suporte</h2>
@@ -233,7 +232,7 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const email = (context.claims.email as string) ?? null;
     if (!email) throw new Error("Email não disponível");
-    if (context.userId === OWNER_USER_ID) throw new Error("A conta do owner não pode ser excluída.");
+    if (await isOwnerUserId(context.userId)) throw new Error("A conta do owner não pode ser excluída.");
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const codeHash = createHash("sha256").update(code).digest("hex");
@@ -474,5 +473,5 @@ async function assertCanAccessConversation(userId: string, convId: string) {
 export const checkIsOwner = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    return { isOwner: context.userId === OWNER_USER_ID };
+    return { isOwner: await isOwnerUserId(context.userId) };
   });

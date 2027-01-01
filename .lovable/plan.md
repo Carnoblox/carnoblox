@@ -14,7 +14,7 @@ Você pediu ~30 features de uma vez. Vou entregar em fases pra não quebrar o si
 
 ## Fase 3 — Conta e suporte
 - "Excluir minha conta" no perfil: envia email com código OTP (Supabase `signInWithOtp` reaproveitado) e só apaga após confirmação. Requer server-fn admin que delete `auth.users` via `supabaseAdmin.auth.admin.deleteUser`.
-- Página `/support`: form (nome opcional, email\*, dispositivo\*, mensagem\*). Envia email pra você via **Resend** (precisa do secret `RESEND_API_KEY` — vou pedir quando chegarmos aqui). Destinatário: `samueldejesussouza524@gmail.com`.
+- Página `/support`: form (nome opcional, email\*, dispositivo\*, mensagem\*). Envia email pra você via **Resend** (precisa do secret `RESEND_API_KEY` — vou pedir quando chegarmos aqui). Destinatário: `carnoblox@gmail.com` (definido em `OWNER_EMAIL`, sempre via Resend).
 
 ## Fase 4 — Catálogo Play Store-like + filtros + ratings
 - Migração: `games.genre` (enum), `games.age_rating` (L/10/12/14/16/18), `games.downloads_count` (int), tabela `game_ratings` (user_id, game_id, stars 1-5, unique).
@@ -25,7 +25,7 @@ Você pediu ~30 features de uma vez. Vou entregar em fases pra não quebrar o si
 - Catálogo: barra de busca + filtros (gênero, faixa etária, avaliação mínima, ordenar por mais/menos downloads).
 
 ## Fase 5 — Permissões e área do owner
-- Mover pra nova rota `/owner` (só `samueldejesussouza524@gmail.com`):
+- Mover pra nova rota `/owner` (só o dono, ou seja a conta com papel `admin`):
   - Promover/revogar admin, moderador, uploader
   - **Exportar ZIP do site** (remover de `/admin`)
   - Lista de **usuários online agora** (via Supabase Realtime Presence)

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { zipSync, strToU8, type Zippable } from "fflate";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isOwnerUserId } from "@/lib/owner.server";
 
 export const Route = createFileRoute("/api/admin/export")({
   server: {
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/api/admin/export")({
         if (userErr || !userData.user) return new Response("Unauthorized", { status: 401 });
 
         // Only owner can export
-        if (userData.user.email !== "samueldejesussouza524@gmail.com") {
+        if (!(await isOwnerUserId(userData.user.id))) {
           return new Response("Forbidden: owner only", { status: 403 });
         }
 
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/api/admin/export")({
         files["about.html"] = strToU8(simplePage("Sobre",
           `<h1>Sobre o Carnoblox Store</h1>
            <p>Loja de apps e jogos em APK para Android. Site exportado estaticamente.</p>
-           <p>Contato: <a href="mailto:samueldejesussouza524@gmail.com">samueldejesussouza524@gmail.com</a></p>`));
+           <p>Contato: use o formulário de suporte do site.</p>`));
         files["help.html"] = strToU8(simplePage("Ajuda",
           `<h1>Ajuda</h1>
            <ol>

@@ -16,7 +16,6 @@ import { ArrowLeft, Download, Crown, Tags, Users, ShieldPlus, Trash2, Plus } fro
 import { BlocktalIcon } from "@/components/blocktal-icon";
 import { toast } from "sonner";
 
-const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
 const ROLES = ["admin", "moderator", "uploader"] as const;
 type Role = typeof ROLES[number];
 
@@ -187,12 +186,12 @@ function OwnerPage() {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-sm truncate">
                   {u.email ?? u.user_id}
-                  {u.email === OWNER_EMAIL && <Badge variant="default" className="ml-2 text-[10px]">owner</Badge>}
+                  {u.is_owner && <Badge variant="default" className="ml-2 text-[10px]">owner</Badge>}
                 </span>
                 <div className="flex gap-3">
                   {ROLES.map((r) => {
                     const has = u.roles.includes(r);
-                    const locked = u.email === OWNER_EMAIL && r === "admin";
+                    const locked = u.is_owner && r === "admin";
                     return (
                       <label key={r} className={`flex items-center gap-1.5 text-xs ${locked ? "opacity-50" : "cursor-pointer"}`}>
                         <Checkbox checked={has} disabled={locked || !u.email}

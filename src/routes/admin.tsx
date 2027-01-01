@@ -30,8 +30,6 @@ import { ChangelogEditor } from "@/components/changelog-section";
 import { toast } from "sonner";
 import { Trash2, Upload, Edit, Star, StarOff, Crown } from "lucide-react";
 
-const OWNER_EMAIL = "samueldejesussouza524@gmail.com";
-
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
@@ -88,13 +86,13 @@ function AdminPage() {
     if (!loading && !user) navigate({ to: "/login" });
   }, [user, loading, navigate]);
 
-  const isOwner = user?.email === OWNER_EMAIL;
-
   const adminQ = useQuery({
     queryKey: ["isAdmin", user?.id],
     queryFn: () => checkFn(),
     enabled: !!user,
   });
+
+  const isOwner = adminQ.data?.isOwner ?? false;
 
   const gamesQ = useQuery({ queryKey: ["games"], queryFn: () => listFn() });
 

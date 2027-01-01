@@ -24,3 +24,22 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Variáveis de ambiente
+
+Nenhuma credencial fica no código. O `.env` versionado traz só a chave pública
+(publishable/anon) do Supabase, que é feita para ir ao navegador. O resto vive
+nas variáveis de ambiente do servidor:
+
+Variavel | Para que serve
+--- | ---
+`SUPABASE_URL` | URL do projeto Supabase.
+`SUPABASE_PUBLISHABLE_KEY` | Chave pública usada no cliente.
+`SUPABASE_SERVICE_ROLE_KEY` | Chave de serviço, usada apenas no servidor.
+`RESEND_API_KEY` | Envio de e-mail pelo Resend.
+`LOVABLE_API_KEY` | Gateway do Resend usado pelo app.
+`OWNER_EMAIL` | Caixa que recebe os contatos do formulário. Padrão: `carnoblox@gmail.com`.
+`OWNER_USER_ID` | UUID da conta do dono. Sem ela, vale a conta com papel `admin`.
+
+Todo contato do site chega pelo formulário de suporte, enviado via Resend. Não
+existe e-mail direto exposto nas páginas.
